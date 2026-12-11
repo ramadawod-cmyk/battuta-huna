@@ -6,6 +6,12 @@ const en = {
   "settings.language": "Language",
   "settings.languageDescription": "Choose the app's display language",
 
+  "comingSoon.eyebrow": "Coming soon",
+  "comingSoon.title": "Battuta is almost ready",
+  "comingSoon.body": "We're working on the final details. Check back soon.",
+  "comingSoon.tagline": "Battuta Huna, Arabic for \"Battuta is here\"",
+  "comingSoon.languageLabel": "Choose language",
+
   "sidebar.explore": "Explore",
   "sidebar.plan": "Plan",
   "sidebar.myTrips": "My Trips",

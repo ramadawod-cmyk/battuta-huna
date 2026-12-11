@@ -22,3 +22,18 @@ body {
   color: var(--color-text-primary);
   font-family: var(--font-body);
 }
+
+/* Coming-soon page: the logo bobs gently, its shadow breathes in time. */
+@keyframes coming-soon-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes coming-soon-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 1; }
+  50% { transform: scaleX(0.75); opacity: 0.6; }
+}
+.coming-soon-bob { animation: coming-soon-bob 3.2s ease-in-out infinite; }
+.coming-soon-shadow { animation: coming-soon-shadow 3.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .coming-soon-bob, .coming-soon-shadow { animation: none; }
+}
