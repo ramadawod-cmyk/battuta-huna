@@ -633,7 +633,7 @@ export default function Plan() {
           origin_city: originCity.trim() || null,
           traveler_notes: composeTravelerNotes(followupNotes, familyNotes) || null,
           days: [],
-          auth_user_id: session?.user?.id || null,
+          // auth_user_id is set server-side from the verified access token.
         },
       });
       const tripId = draft?.[0]?.id;

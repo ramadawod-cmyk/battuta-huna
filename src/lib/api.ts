@@ -1,6 +1,15 @@
 import { getDeviceId } from "./device";
+import { clearSession, getSession, setSession } from "./sessionStore";
 
 type JsonBody = Record<string, unknown> | unknown[] | null;
+
+class HttpError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
 
 async function postJson(url: string, body: JsonBody, extraHeaders?: Record<string, string>): Promise<any> {
   const res = await fetch(url, {
@@ -14,14 +23,77 @@ async function postJson(url: string, body: JsonBody, extraHeaders?: Record<strin
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(data?.error || `Request to ${url} failed with status ${res.status}`);
+    throw new HttpError(data?.error || `Request to ${url} failed with status ${res.status}`, res.status);
   }
   return data;
 }
 
-/** Supabase CRUD proxy — mirrors every `action` the legacy PWA's db() helper used. */
-export function db(action: string, data: Record<string, unknown> = {}): Promise<any> {
-  return postJson("/.netlify/functions/supabase-proxy", { action, data });
+// One refresh in flight at a time -- several requests failing with 401 at once (e.g. a page that
+// fires a few db() calls on load right after the token expired) all wait on the same refresh.
+// "refreshed": retry with the new token. "expired": the refresh token itself was rejected, the
+// session is gone. "unavailable": couldn't reach the server -- keep the session, try again later.
+type RefreshResult = "refreshed" | "expired" | "unavailable";
+let refreshInFlight: Promise<RefreshResult> | null = null;
+
+/** Fired on window when a dead session is cleared, so AuthContext can drop to signed-out. */
+export const SESSION_EXPIRED_EVENT = "bh-session-expired";
+
+function expireSession(): RefreshResult {
+  clearSession();
+  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+  return "expired";
+}
+
+function refreshSession(): Promise<RefreshResult> {
+  if (!refreshInFlight) {
+    refreshInFlight = (async (): Promise<RefreshResult> => {
+      const current = getSession();
+      if (!current?.refresh_token) return expireSession();
+      try {
+        const { session } = await postJson("/.netlify/functions/auth-proxy", {
+          action: "refresh",
+          refreshToken: current.refresh_token,
+        });
+        setSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token || current.refresh_token,
+          user: session.user || current.user,
+        });
+        return "refreshed";
+      } catch (err) {
+        // Only a 401 means the refresh token itself is dead -- drop the session so the app behaves
+        // as signed out. A network error or 5xx must not sign anyone out.
+        if (err instanceof HttpError && err.status === 401) return expireSession();
+        return "unavailable";
+      }
+    })().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
+function authHeader(): Record<string, string> {
+  const token = getSession()?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+/**
+ * Supabase CRUD proxy — mirrors every `action` the legacy PWA's db() helper used. Sends the
+ * signed-in user's access token (the server verifies it; it never trusts a user id in the body),
+ * and transparently refreshes an expired token once before giving up.
+ */
+export async function db(action: string, data: Record<string, unknown> = {}): Promise<any> {
+  const url = "/.netlify/functions/supabase-proxy";
+  try {
+    return await postJson(url, { action, data }, authHeader());
+  } catch (err) {
+    if (!(err instanceof HttpError) || err.status !== 401) throw err;
+    const result = await refreshSession();
+    if (result === "expired") throw new Error("Your sign-in has expired. Please sign in again.");
+    if (result === "unavailable") throw new Error("Couldn't reach the server. Please try again.");
+    return postJson(url, { action, data }, authHeader());
+  }
 }
 
 /** Supabase Auth proxy — magic link + session + guest trip migration. */

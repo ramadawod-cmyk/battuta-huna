@@ -59,7 +59,7 @@ export default function TripDetail() {
     if (authLoading) return;
     setLoading(true);
     setError(null);
-    db("getTrips", session?.user?.id ? { authUserId: session.user.id } : {})
+    db("getTrips")
       .then((trips: Trip[]) => {
         const found = (trips || []).find((tr) => tr.id === tripId) || null;
         setTrip(found);
