@@ -41,9 +41,10 @@ function enc(value) {
 
 // Resolves the signed-in user from the request's `Authorization: Bearer <access token>` header by
 // asking Supabase Auth -- never trust a user id sent in the request body, anyone can type one.
-// Returns { userId } when the token is valid, { userId: null } when no token was sent (guest), and
-// { invalid: true } when a token was sent but Supabase rejected it (expired/forged), so the caller
-// can answer 401 and the client knows to refresh its session.
+// Returns { userId } when the token is valid, { userId: null } when no token was sent (guest),
+// { invalid: true } when Supabase actually rejected the token (expired/forged -- caller answers 401
+// so the client refreshes), and { unavailable: true } when Supabase couldn't be asked at all
+// (network error, timeout, 5xx -- caller answers 503, so a Supabase hiccup never signs anyone out).
 function verifyUser(event) {
   const auth = event.headers['authorization'] || event.headers['Authorization'] || '';
   const match = /^Bearer\s+(.+)$/i.exec(auth);
@@ -60,16 +61,25 @@ function verifyUser(event) {
       let data = '';
       res.on('data', chunk => data += chunk);
       res.on('end', () => {
+        if (res.statusCode === 401 || res.statusCode === 403) return resolve({ invalid: true });
         try {
           const user = JSON.parse(data);
           if (res.statusCode === 200 && user?.id) return resolve({ userId: user.id });
         } catch (e) { /* fall through */ }
-        resolve({ invalid: true });
+        resolve({ unavailable: true });
       });
     });
-    req.on('error', () => resolve({ invalid: true }));
+    req.setTimeout(8000, () => req.destroy(new Error('timeout')));
+    req.on('error', () => resolve({ unavailable: true }));
     req.end();
   });
+}
+
+// Maps a verifyUser() failure to the response to send, or null when the request may proceed.
+function authFailure(auth, headers) {
+  if (auth.invalid) return { statusCode: 401, headers, body: JSON.stringify({ error: 'Session expired' }) };
+  if (auth.unavailable) return { statusCode: 503, headers, body: JSON.stringify({ error: 'Sign-in check unavailable, please try again' }) };
+  return null;
 }
 
 exports.handler = async function(event) {
@@ -78,7 +88,6 @@ exports.handler = async function(event) {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'Content-Type, x-device-id, Authorization'
   };
-  const unauthorized = { statusCode: 401, headers, body: JSON.stringify({ error: 'Session expired' }) };
 
   if (event.httpMethod === 'OPTIONS') {
     return { statusCode: 200, headers, body: '' };
@@ -266,7 +275,8 @@ exports.handler = async function(event) {
     // someone else's account by sending their user id.
     if (action === 'createDraftTrip') {
       const auth = await verifyUser(event);
-      if (auth.invalid) return unauthorized;
+      const authFail = authFailure(auth, headers);
+      if (authFail) return authFail;
       const { id, is_public, ...tripFields } = data.trip || {};
       const trip = { ...tripFields, user_id: deviceId, auth_user_id: auth.userId || null, status: 'planning' };
       const res = await request('POST', '/rest/v1/trips', trip);
@@ -307,7 +317,8 @@ exports.handler = async function(event) {
     // `authUserId` sent by the client is ignored -- it used to let anyone list anyone's trips).
     if (action === 'getTrips') {
       const auth = await verifyUser(event);
-      if (auth.invalid) return unauthorized;
+      const authFail = authFailure(auth, headers);
+      if (authFail) return authFail;
       let query;
       if (auth.userId) {
         // Logged in — fetch by auth_user_id
@@ -323,7 +334,8 @@ exports.handler = async function(event) {
     // ── SAVE TRIP ────────────────────────────────────
     if (action === 'saveTrip') {
       const auth = await verifyUser(event);
-      if (auth.invalid) return unauthorized;
+      const authFail = authFailure(auth, headers);
+      if (authFail) return authFail;
       const { id, is_public, ...tripFields } = data.trip || {};
       const trip = { ...tripFields, user_id: deviceId, auth_user_id: auth.userId || null };
       const res = await request('POST', '/rest/v1/trips', trip);

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { type BhSession, getSession, handleMagicLinkCallback, signOut as signOutSession } from "./session";
 import { identifyUser, resetAnalytics, track } from "./analytics";
+import { SESSION_EXPIRED_EVENT } from "./api";
 
 type AuthContextValue = {
   session: BhSession | null;
@@ -34,6 +35,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch((err) => console.error("Magic link callback failed:", err))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // api.ts clears a dead session (refresh token rejected) from storage; mirror that here so the UI
+  // shows signed-out instead of a stale "signed in" while requests quietly run as a guest.
+  useEffect(() => {
+    const onExpired = () => {
+      setSessionState(null);
+      track("Session Expired");
+      resetAnalytics();
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
   const signOut = async () => {

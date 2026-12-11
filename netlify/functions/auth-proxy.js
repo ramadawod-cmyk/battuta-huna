@@ -82,10 +82,16 @@ exports.handler = async function(event) {
       const { refreshToken } = JSON.parse(event.body || '{}');
       if (!refreshToken) return { statusCode: 400, headers, body: JSON.stringify({ error: 'Missing refresh token' }) };
       const res = await supabaseRequest('/auth/v1/token?grant_type=refresh_token', 'POST', { refresh_token: refreshToken });
-      if (res.status !== 200 || !res.body?.access_token) {
+      if (res.status === 200 && res.body?.access_token) {
+        return { statusCode: 200, headers, body: JSON.stringify({ session: res.body }) };
+      }
+      // Supabase answers a dead/revoked refresh token with 400 (invalid_grant) or 401 -- only that
+      // means "sign in again". Anything else (5xx, odd response) is a temporary failure, reported as
+      // 503 so the client keeps its session and can try again later.
+      if (res.status === 400 || res.status === 401) {
         return { statusCode: 401, headers, body: JSON.stringify({ error: 'Session expired' }) };
       }
-      return { statusCode: 200, headers, body: JSON.stringify({ session: res.body }) };
+      return { statusCode: 503, headers, body: JSON.stringify({ error: 'Sign-in service unavailable' }) };
     }
 
     // ── SIGN OUT ─────────────────────────────────────────

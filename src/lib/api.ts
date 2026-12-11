@@ -30,13 +30,25 @@ async function postJson(url: string, body: JsonBody, extraHeaders?: Record<strin
 
 // One refresh in flight at a time -- several requests failing with 401 at once (e.g. a page that
 // fires a few db() calls on load right after the token expired) all wait on the same refresh.
-let refreshInFlight: Promise<boolean> | null = null;
+// "refreshed": retry with the new token. "expired": the refresh token itself was rejected, the
+// session is gone. "unavailable": couldn't reach the server -- keep the session, try again later.
+type RefreshResult = "refreshed" | "expired" | "unavailable";
+let refreshInFlight: Promise<RefreshResult> | null = null;
 
-function refreshSession(): Promise<boolean> {
+/** Fired on window when a dead session is cleared, so AuthContext can drop to signed-out. */
+export const SESSION_EXPIRED_EVENT = "bh-session-expired";
+
+function expireSession(): RefreshResult {
+  clearSession();
+  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+  return "expired";
+}
+
+function refreshSession(): Promise<RefreshResult> {
   if (!refreshInFlight) {
-    refreshInFlight = (async () => {
+    refreshInFlight = (async (): Promise<RefreshResult> => {
       const current = getSession();
-      if (!current?.refresh_token) return false;
+      if (!current?.refresh_token) return expireSession();
       try {
         const { session } = await postJson("/.netlify/functions/auth-proxy", {
           action: "refresh",
@@ -47,12 +59,12 @@ function refreshSession(): Promise<boolean> {
           refresh_token: session.refresh_token || current.refresh_token,
           user: session.user || current.user,
         });
-        return true;
-      } catch {
-        // Refresh token is dead too -- drop the stale session so the app behaves as signed out
-        // instead of failing every request.
-        clearSession();
-        return false;
+        return "refreshed";
+      } catch (err) {
+        // Only a 401 means the refresh token itself is dead -- drop the session so the app behaves
+        // as signed out. A network error or 5xx must not sign anyone out.
+        if (err instanceof HttpError && err.status === 401) return expireSession();
+        return "unavailable";
       }
     })().finally(() => {
       refreshInFlight = null;
@@ -77,9 +89,9 @@ export async function db(action: string, data: Record<string, unknown> = {}): Pr
     return await postJson(url, { action, data }, authHeader());
   } catch (err) {
     if (!(err instanceof HttpError) || err.status !== 401) throw err;
-    if (!(await refreshSession())) {
-      throw new Error("Your sign-in has expired. Please sign in again.");
-    }
+    const result = await refreshSession();
+    if (result === "expired") throw new Error("Your sign-in has expired. Please sign in again.");
+    if (result === "unavailable") throw new Error("Couldn't reach the server. Please try again.");
     return postJson(url, { action, data }, authHeader());
   }
 }
