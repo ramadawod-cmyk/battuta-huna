@@ -70,7 +70,7 @@ export default function MyTrips() {
     if (authLoading) return;
     setLoading(true);
     setError(null);
-    db("getTrips", session?.user?.id ? { authUserId: session.user.id } : {})
+    db("getTrips")
       .then((result: Trip[]) => {
         setTrips(result || []);
         track("Trips List Viewed", { count: result?.length || 0, logged_in: !!session });

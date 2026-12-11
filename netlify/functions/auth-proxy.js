@@ -39,7 +39,7 @@ exports.handler = async function(event) {
 
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
 
-  const { action, email, token, userId, deviceId } = JSON.parse(event.body || '{}');
+  const { action, email, token, deviceId } = JSON.parse(event.body || '{}');
   const deviceIdHeader = event.headers['x-device-id'];
 
   try {
@@ -75,6 +75,19 @@ exports.handler = async function(event) {
       return { statusCode: 200, headers, body: JSON.stringify({ user: res.body }) };
     }
 
+    // ── REFRESH SESSION ──────────────────────────────────
+    // Access tokens expire (~1h). The client calls this with its refresh token when a request comes
+    // back 401, and gets a fresh session to retry with.
+    if (action === 'refresh') {
+      const { refreshToken } = JSON.parse(event.body || '{}');
+      if (!refreshToken) return { statusCode: 400, headers, body: JSON.stringify({ error: 'Missing refresh token' }) };
+      const res = await supabaseRequest('/auth/v1/token?grant_type=refresh_token', 'POST', { refresh_token: refreshToken });
+      if (res.status !== 200 || !res.body?.access_token) {
+        return { statusCode: 401, headers, body: JSON.stringify({ error: 'Session expired' }) };
+      }
+      return { statusCode: 200, headers, body: JSON.stringify({ session: res.body }) };
+    }
+
     // ── SIGN OUT ─────────────────────────────────────────
     if (action === 'signOut') {
       if (token) await supabaseRequest('/auth/v1/logout', 'POST', {}, token);
@@ -82,13 +95,19 @@ exports.handler = async function(event) {
     }
 
     // ── MIGRATE DEVICE TRIPS TO USER ─────────────────────
+    // The account trips get attached to comes from the verified access token, not a `userId` in the
+    // body -- that used to let anyone attach another device's guest trips to any account.
     if (action === 'migrateTrips') {
+      const { accessToken } = JSON.parse(event.body || '{}');
       const dId = deviceId || deviceIdHeader;
-      if (!dId || !userId) return { statusCode: 400, headers, body: JSON.stringify({ error: 'Missing userId or deviceId' }) };
+      if (!dId || !accessToken) return { statusCode: 400, headers, body: JSON.stringify({ error: 'Missing accessToken or deviceId' }) };
+      const userRes = await supabaseRequest('/auth/v1/user', 'GET', null, accessToken);
+      const verifiedUserId = userRes.status === 200 ? userRes.body?.id : null;
+      if (!verifiedUserId) return { statusCode: 401, headers, body: JSON.stringify({ error: 'Invalid token' }) };
       const res = await supabaseRequest(
-        `/rest/v1/trips?user_id=eq.${dId}&auth_user_id=is.null`,
+        `/rest/v1/trips?user_id=eq.${encodeURIComponent(dId)}&auth_user_id=is.null`,
         'PATCH',
-        { auth_user_id: userId },
+        { auth_user_id: verifiedUserId },
         process.env.SUPABASE_ANON_KEY
       );
       return { statusCode: 200, headers, body: JSON.stringify({ migrated: true }) };

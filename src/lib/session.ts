@@ -1,36 +1,22 @@
 import { authApi } from "./api";
 import { getDeviceId } from "./device";
 import { track } from "./analytics";
+import { clearSession, getSession, setSession, type BhSession } from "./sessionStore";
 
-const SESSION_KEY = "bh_session";
-
-export type BhUser = { id: string; email?: string; [key: string]: unknown };
-export type BhSession = { access_token: string; refresh_token: string; user: BhUser };
-
-export function getSession(): BhSession | null {
-  const raw = localStorage.getItem(SESSION_KEY);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as BhSession;
-  } catch {
-    return null;
-  }
-}
-
-export function setSession(session: BhSession): void {
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-}
+export { getSession, setSession };
+export type { BhSession, BhUser } from "./sessionStore";
 
 export async function signOut(): Promise<void> {
   const session = getSession();
   if (session?.access_token) {
     await authApi("signOut", { token: session.access_token }).catch(() => {});
   }
-  localStorage.removeItem(SESSION_KEY);
+  clearSession();
 }
 
-async function migrateDeviceTrips(userId: string): Promise<void> {
-  await authApi("migrateTrips", { userId, deviceId: getDeviceId() })
+// The server works out which account to attach trips to from the access token itself.
+async function migrateDeviceTrips(accessToken: string): Promise<void> {
+  await authApi("migrateTrips", { accessToken, deviceId: getDeviceId() })
     .then(() => track("Device Trips Migrated", { success: true }))
     .catch((err) => track("Device Trips Migrated", { success: false, message: err?.message }));
 }
@@ -54,7 +40,7 @@ export async function handleMagicLinkCallback(): Promise<BhSession | null> {
   setSession(session);
 
   if (user?.id) {
-    await migrateDeviceTrips(user.id);
+    await migrateDeviceTrips(access_token);
   }
 
   window.history.replaceState(null, "", window.location.pathname + window.location.search);

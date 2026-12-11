@@ -1,6 +1,58 @@
 const https = require('https');
 
+// Guards against this endpoint being used as a free, open Claude proxy billed to our API key.
+// Browsers always send Origin on a cross-site POST, so the allowlist stops other websites from
+// calling it; size caps bound what any single request (including a scripted one, which can fake
+// Origin) can cost. Extra origins can be added via ALLOWED_ORIGINS (comma-separated).
+const DEFAULT_ORIGINS = [
+  'https://battutahuna.com',
+  'https://www.battutahuna.com',
+  'https://staging.battutahuna.com',
+];
+const MAX_BODY_BYTES = 200 * 1024;
+const MAX_MESSAGES = 40;
+const MAX_SYSTEM_CHARS = 60000;
+const MAX_MESSAGE_CHARS = 60000;
+
+function isAllowedOrigin(origin) {
+  if (!origin) return false;
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+  const allowed = new Set(DEFAULT_ORIGINS);
+  // Netlify sets these to this deploy's own URLs (production, branch deploy, deploy preview).
+  for (const key of ['URL', 'DEPLOY_PRIME_URL', 'DEPLOY_URL']) {
+    if (process.env[key]) allowed.add(process.env[key].replace(/\/$/, ''));
+  }
+  for (const o of (process.env.ALLOWED_ORIGINS || '').split(',')) {
+    if (o.trim()) allowed.add(o.trim().replace(/\/$/, ''));
+  }
+  return allowed.has(origin);
+}
+
+function validMessages(messages) {
+  return messages.length > 0 && messages.length <= MAX_MESSAGES && messages.every(m =>
+    m && (m.role === 'user' || m.role === 'assistant') &&
+    typeof m.content === 'string' && m.content.length <= MAX_MESSAGE_CHARS
+  );
+}
+
 exports.handler = async function(event) {
+  const origin = event.headers['origin'] || event.headers['Origin'] || '';
+  if (!isAllowedOrigin(origin)) {
+    return {
+      statusCode: 403,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: 'Origin not allowed' })
+    };
+  }
+
+  if ((event.body || '').length > MAX_BODY_BYTES) {
+    return {
+      statusCode: 413,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: 'Request too large' })
+    };
+  }
+
   if (event.httpMethod !== 'POST') {
     return {
       statusCode: 405,
@@ -22,7 +74,8 @@ exports.handler = async function(event) {
 
   const { messages, system } = parsed;
 
-  if (!messages || !Array.isArray(messages)) {
+  if (!messages || !Array.isArray(messages) || !validMessages(messages) ||
+      (system != null && (typeof system !== 'string' || system.length > MAX_SYSTEM_CHARS))) {
     return {
       statusCode: 400,
       headers: { 'Content-Type': 'application/json' },
@@ -83,7 +136,7 @@ exports.handler = async function(event) {
       statusCode: result.status,
       headers: {
         'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*'
+        'Access-Control-Allow-Origin': origin
       },
       body: JSON.stringify(result.body)
     };

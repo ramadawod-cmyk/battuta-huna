@@ -32,12 +32,53 @@ function request(method, path, body, prefer) {
   });
 }
 
+// Every value interpolated into a PostgREST query string goes through this. Without it, a value
+// like `x&auth_user_id=not.is.null` would inject extra filters (or `or=(...)` clauses) into the
+// query -- e.g. widening a "my trips" lookup into "everyone's trips".
+function enc(value) {
+  return encodeURIComponent(value == null ? '' : String(value));
+}
+
+// Resolves the signed-in user from the request's `Authorization: Bearer <access token>` header by
+// asking Supabase Auth -- never trust a user id sent in the request body, anyone can type one.
+// Returns { userId } when the token is valid, { userId: null } when no token was sent (guest), and
+// { invalid: true } when a token was sent but Supabase rejected it (expired/forged), so the caller
+// can answer 401 and the client knows to refresh its session.
+function verifyUser(event) {
+  const auth = event.headers['authorization'] || event.headers['Authorization'] || '';
+  const match = /^Bearer\s+(.+)$/i.exec(auth);
+  if (!match) return Promise.resolve({ userId: null });
+  const token = match[1].trim();
+  return new Promise((resolve) => {
+    const url = new URL(process.env.SUPABASE_URL + '/auth/v1/user');
+    const req = https.request({
+      hostname: url.hostname,
+      path: url.pathname,
+      method: 'GET',
+      headers: { 'apikey': process.env.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + token }
+    }, res => {
+      let data = '';
+      res.on('data', chunk => data += chunk);
+      res.on('end', () => {
+        try {
+          const user = JSON.parse(data);
+          if (res.statusCode === 200 && user?.id) return resolve({ userId: user.id });
+        } catch (e) { /* fall through */ }
+        resolve({ invalid: true });
+      });
+    });
+    req.on('error', () => resolve({ invalid: true }));
+    req.end();
+  });
+}
+
 exports.handler = async function(event) {
   const headers = {
     'Content-Type': 'application/json',
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type, x-device-id'
+    'Access-Control-Allow-Headers': 'Content-Type, x-device-id, Authorization'
   };
+  const unauthorized = { statusCode: 401, headers, body: JSON.stringify({ error: 'Session expired' }) };
 
   if (event.httpMethod === 'OPTIONS') {
     return { statusCode: 200, headers, body: '' };
@@ -57,9 +98,9 @@ exports.handler = async function(event) {
       let res;
       if (name && cityId) {
         // Look up by name + city — more reliable than ID
-        res = await request('GET', `/rest/v1/sites?name=eq.${encodeURIComponent(name)}&city_id=eq.${cityId}&select=*`);
+        res = await request('GET', `/rest/v1/sites?name=eq.${enc(name)}&city_id=eq.${enc(cityId)}&select=*`);
       } else {
-        res = await request('GET', `/rest/v1/sites?id=eq.${siteId}&select=*`);
+        res = await request('GET', `/rest/v1/sites?id=eq.${enc(siteId)}&select=*`);
       }
       const rows = res.body;
       return { statusCode: 200, headers, body: JSON.stringify(rows?.[0] || null) };
@@ -71,7 +112,7 @@ exports.handler = async function(event) {
     // this when getSite comes back empty, same name+cityId lookup against activities instead.
     if (action === 'getActivity') {
       const { name, cityId } = data;
-      const res = await request('GET', `/rest/v1/activities?name=eq.${encodeURIComponent(name)}&city_id=eq.${cityId}&select=*`);
+      const res = await request('GET', `/rest/v1/activities?name=eq.${enc(name)}&city_id=eq.${enc(cityId)}&select=*`);
       const rows = res.body;
       return { statusCode: 200, headers, body: JSON.stringify(rows?.[0] || null) };
     }
@@ -84,9 +125,9 @@ exports.handler = async function(event) {
       if (longDescriptionAr) patch.long_description_ar = longDescriptionAr;
       let res;
       if (name && cityId) {
-        res = await request('PATCH', `/rest/v1/${table}?name=eq.${encodeURIComponent(name)}&city_id=eq.${cityId}`, patch);
+        res = await request('PATCH', `/rest/v1/${enc(table)}?name=eq.${enc(name)}&city_id=eq.${enc(cityId)}`, patch);
       } else {
-        res = await request('PATCH', `/rest/v1/${table}?id=eq.${siteId}`, patch);
+        res = await request('PATCH', `/rest/v1/${enc(table)}?id=eq.${enc(siteId)}`, patch);
       }
       return { statusCode: 200, headers, body: JSON.stringify({ saved: true }) };
     }
@@ -94,35 +135,35 @@ exports.handler = async function(event) {
     // ── SAVE IMAGE URL ───────────────────────────────
     if (action === 'saveImageUrl') {
       const { name, cityId, imageUrl } = data;
-      const res = await request('PATCH', `/rest/v1/sites?name=eq.${encodeURIComponent(name)}&city_id=eq.${cityId}`, { image_url: imageUrl, review_status: 'ai_complete' });
+      const res = await request('PATCH', `/rest/v1/sites?name=eq.${enc(name)}&city_id=eq.${enc(cityId)}`, { image_url: imageUrl, review_status: 'ai_complete' });
       return { statusCode: 200, headers, body: JSON.stringify({ saved: true }) };
     }
 
     // ── SAVE SITE META (must-see / visit duration backfill) ──
     if (action === 'saveSiteMeta') {
       const { name, cityId, mustSee, durationMinutes } = data;
-      const res = await request('PATCH', `/rest/v1/sites?name=eq.${encodeURIComponent(name)}&city_id=eq.${cityId}`, { must_see: mustSee, duration_minutes: durationMinutes });
+      const res = await request('PATCH', `/rest/v1/sites?name=eq.${enc(name)}&city_id=eq.${enc(cityId)}`, { must_see: mustSee, duration_minutes: durationMinutes });
       return { statusCode: 200, headers, body: JSON.stringify({ saved: true }) };
     }
 
     // ── SAVE SITE TRANSLATION (Arabic backfill) ──────
     if (action === 'saveSiteTranslation') {
       const { name, cityId, nameAr, descriptionAr } = data;
-      const res = await request('PATCH', `/rest/v1/sites?name=eq.${encodeURIComponent(name)}&city_id=eq.${cityId}`, { name_ar: nameAr, description_ar: descriptionAr });
+      const res = await request('PATCH', `/rest/v1/sites?name=eq.${enc(name)}&city_id=eq.${enc(cityId)}`, { name_ar: nameAr, description_ar: descriptionAr });
       return { statusCode: 200, headers, body: JSON.stringify({ saved: true }) };
     }
 
     // ── SAVE ACTIVITY TRANSLATION (Arabic backfill) ──
     if (action === 'saveActivityTranslation') {
       const { name, cityId, nameAr, descriptionAr } = data;
-      const res = await request('PATCH', `/rest/v1/activities?name=eq.${encodeURIComponent(name)}&city_id=eq.${cityId}`, { name_ar: nameAr, description_ar: descriptionAr });
+      const res = await request('PATCH', `/rest/v1/activities?name=eq.${enc(name)}&city_id=eq.${enc(cityId)}`, { name_ar: nameAr, description_ar: descriptionAr });
       return { statusCode: 200, headers, body: JSON.stringify({ saved: true }) };
     }
 
     // ── GET CITY HERO ────────────────────────────────
     if (action === 'getCityHero') {
       const { cityId } = data;
-      const res = await request('GET', `/rest/v1/cities?id=eq.${cityId}&select=hero_image_url,hero_image_credit_name,hero_image_credit_url`);
+      const res = await request('GET', `/rest/v1/cities?id=eq.${enc(cityId)}&select=hero_image_url,hero_image_credit_name,hero_image_credit_url`);
       const rows = res.body;
       return { statusCode: 200, headers, body: JSON.stringify(rows?.[0] || null) };
     }
@@ -130,7 +171,7 @@ exports.handler = async function(event) {
     // ── GET CITY TIPS ────────────────────────────────
     if (action === 'getCityTips') {
       const { cityId } = data;
-      const res = await request('GET', `/rest/v1/cities?id=eq.${cityId}&select=tips,country_id`);
+      const res = await request('GET', `/rest/v1/cities?id=eq.${enc(cityId)}&select=tips,country_id`);
       const rows = res.body;
       return { statusCode: 200, headers, body: JSON.stringify(rows?.[0] || null) };
     }
@@ -138,7 +179,7 @@ exports.handler = async function(event) {
     // ── SAVE CITY TIPS ───────────────────────────────
     if (action === 'saveCityTips') {
       const { cityId, tips } = data;
-      const res = await request('PATCH', `/rest/v1/cities?id=eq.${cityId}`, { tips });
+      const res = await request('PATCH', `/rest/v1/cities?id=eq.${enc(cityId)}`, { tips });
       return { statusCode: 200, headers, body: JSON.stringify({ saved: true }) };
     }
 
@@ -147,7 +188,7 @@ exports.handler = async function(event) {
       const { tripId, weatherTip, weatherTipAr } = data;
       const patch = { weather_tip: weatherTip };
       if (weatherTipAr) patch.weather_tip_ar = weatherTipAr;
-      const res = await request('PATCH', `/rest/v1/trips?id=eq.${tripId}`, patch);
+      const res = await request('PATCH', `/rest/v1/trips?id=eq.${enc(tripId)}`, patch);
       return { statusCode: 200, headers, body: JSON.stringify({ saved: true }) };
     }
 
@@ -160,14 +201,14 @@ exports.handler = async function(event) {
     // ── GET SITES FOR CITY ───────────────────────────
     if (action === 'getSites') {
       const { cityId } = data;
-      const res = await request('GET', `/rest/v1/sites?city_id=eq.${cityId}&select=*&order=name`);
+      const res = await request('GET', `/rest/v1/sites?city_id=eq.${enc(cityId)}&select=*&order=name`);
       return { statusCode: 200, headers, body: JSON.stringify(res.body) };
     }
 
     // ── GET POPULAR DESTINATIONS (cached) ────────────
     if (action === 'getPopularDestinations') {
       const { originCityId } = data;
-      const res = await request('GET', `/rest/v1/popular_destinations_cache?origin_city_id=eq.${encodeURIComponent(originCityId)}&select=destinations`);
+      const res = await request('GET', `/rest/v1/popular_destinations_cache?origin_city_id=eq.${enc(originCityId)}&select=destinations`);
       const rows = res.body;
       return { statusCode: 200, headers, body: JSON.stringify(rows?.[0] || null) };
     }
@@ -209,7 +250,7 @@ exports.handler = async function(event) {
     // ── GET ACTIVITIES FOR CITY ───────────────────────
     if (action === 'getActivities') {
       const { cityId } = data;
-      const res = await request('GET', `/rest/v1/activities?city_id=eq.${cityId}&select=*&order=name`);
+      const res = await request('GET', `/rest/v1/activities?city_id=eq.${enc(cityId)}&select=*&order=name`);
       return { statusCode: 200, headers, body: JSON.stringify(res.body) };
     }
 
@@ -221,8 +262,13 @@ exports.handler = async function(event) {
     }
 
     // ── CREATE DRAFT TRIP ────────────────────────────
+    // auth_user_id is set from the verified token only -- otherwise anyone could plant trips in
+    // someone else's account by sending their user id.
     if (action === 'createDraftTrip') {
-      const trip = { ...data.trip, user_id: deviceId, status: 'planning' };
+      const auth = await verifyUser(event);
+      if (auth.invalid) return unauthorized;
+      const { id, is_public, ...tripFields } = data.trip || {};
+      const trip = { ...tripFields, user_id: deviceId, auth_user_id: auth.userId || null, status: 'planning' };
       const res = await request('POST', '/rest/v1/trips', trip);
       return { statusCode: 200, headers, body: JSON.stringify(res.body) };
     }
@@ -235,14 +281,14 @@ exports.handler = async function(event) {
       if (groupType) patch.group_type = groupType;
       if (pace) patch.pace = pace;
       if (budget) patch.budget = budget;
-      const res = await request('PATCH', `/rest/v1/trips?id=eq.${tripId}&user_id=eq.${deviceId}`, patch);
+      const res = await request('PATCH', `/rest/v1/trips?id=eq.${enc(tripId)}&user_id=eq.${enc(deviceId)}`, patch);
       return { statusCode: 200, headers, body: JSON.stringify({ updated: true }) };
     }
 
     // ── SET TRIP VISIBILITY (public share toggle) ────
     if (action === 'setTripVisibility') {
       const { tripId, isPublic } = data;
-      const res = await request('PATCH', `/rest/v1/trips?id=eq.${tripId}&user_id=eq.${deviceId}`, { is_public: !!isPublic });
+      const res = await request('PATCH', `/rest/v1/trips?id=eq.${enc(tripId)}&user_id=eq.${enc(deviceId)}`, { is_public: !!isPublic });
       return { statusCode: 200, headers, body: JSON.stringify({ updated: true }) };
     }
 
@@ -251,21 +297,24 @@ exports.handler = async function(event) {
     // random ids reveals no information about whether a trip exists at all.
     if (action === 'getPublicTrip') {
       const { tripId } = data;
-      const res = await request('GET', `/rest/v1/trips?id=eq.${tripId}&is_public=eq.true&select=*`);
+      const res = await request('GET', `/rest/v1/trips?id=eq.${enc(tripId)}&is_public=eq.true&select=*`);
       const rows = res.body;
       return { statusCode: 200, headers, body: JSON.stringify(rows?.[0] || null) };
     }
 
     // ── GET TRIPS ────────────────────────────────────
+    // The signed-in user comes from the verified access token, never from the request body (an
+    // `authUserId` sent by the client is ignored -- it used to let anyone list anyone's trips).
     if (action === 'getTrips') {
-      const authUserId = data.authUserId;
+      const auth = await verifyUser(event);
+      if (auth.invalid) return unauthorized;
       let query;
-      if (authUserId) {
+      if (auth.userId) {
         // Logged in — fetch by auth_user_id
-        query = `/rest/v1/trips?auth_user_id=eq.${authUserId}&select=*&order=created_at.desc`;
+        query = `/rest/v1/trips?auth_user_id=eq.${enc(auth.userId)}&select=*&order=created_at.desc`;
       } else {
         // Guest — fetch by device ID
-        query = `/rest/v1/trips?user_id=eq.${deviceId}&select=*&order=created_at.desc`;
+        query = `/rest/v1/trips?user_id=eq.${enc(deviceId)}&select=*&order=created_at.desc`;
       }
       const res = await request('GET', query);
       return { statusCode: 200, headers, body: JSON.stringify(res.body) };
@@ -273,7 +322,10 @@ exports.handler = async function(event) {
 
     // ── SAVE TRIP ────────────────────────────────────
     if (action === 'saveTrip') {
-      const trip = { ...data.trip, user_id: deviceId };
+      const auth = await verifyUser(event);
+      if (auth.invalid) return unauthorized;
+      const { id, is_public, ...tripFields } = data.trip || {};
+      const trip = { ...tripFields, user_id: deviceId, auth_user_id: auth.userId || null };
       const res = await request('POST', '/rest/v1/trips', trip);
       return { statusCode: 200, headers, body: JSON.stringify(res.body) };
     }
@@ -281,14 +333,14 @@ exports.handler = async function(event) {
     // ── DELETE TRIP ──────────────────────────────────
     if (action === 'deleteTrip') {
       const { tripId } = data;
-      const res = await request('DELETE', `/rest/v1/trips?id=eq.${tripId}&user_id=eq.${deviceId}`);
+      const res = await request('DELETE', `/rest/v1/trips?id=eq.${enc(tripId)}&user_id=eq.${enc(deviceId)}`);
       return { statusCode: 200, headers, body: JSON.stringify({ deleted: true }) };
     }
 
     // ── UPDATE CITY HERO IMAGE ───────────────────────
     if (action === 'updateCityHero') {
       const { cityId, heroImageUrl, creditName, creditUrl } = data;
-      const res = await request('PATCH', `/rest/v1/cities?id=eq.${cityId}`, {
+      const res = await request('PATCH', `/rest/v1/cities?id=eq.${enc(cityId)}`, {
         hero_image_url: heroImageUrl,
         hero_image_credit_name: creditName ?? null,
         hero_image_credit_url: creditUrl ?? null,
