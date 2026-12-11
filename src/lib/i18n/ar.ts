@@ -6,6 +6,12 @@ const ar: typeof en = {
   "settings.language": "اللغة",
   "settings.languageDescription": "اختر لغة عرض التطبيق",
 
+  "comingSoon.eyebrow": "قريبًا",
+  "comingSoon.title": "بطوطة يجهّز حقيبته",
+  "comingSoon.body": "نرسم خريطة الزوايا الخفية والحكايات الهادئة في المدن التي تحبها. جهّز فضولك، فالرحلة تبدأ قريبًا.",
+  "comingSoon.tagline": "بطوطة هنا",
+  "comingSoon.languageLabel": "اختر اللغة",
+
   "sidebar.explore": "استكشف",
   "sidebar.plan": "خطّط",
   "sidebar.myTrips": "رحلاتي",
