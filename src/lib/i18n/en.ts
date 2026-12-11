@@ -7,8 +7,8 @@ const en = {
   "settings.languageDescription": "Choose the app's display language",
 
   "comingSoon.eyebrow": "Coming soon",
-  "comingSoon.title": "Battuta is still packing",
-  "comingSoon.body": "We're mapping the hidden corners and quiet stories of the cities you love. Pack your curiosity, the journey starts soon.",
+  "comingSoon.title": "Battuta is almost ready",
+  "comingSoon.body": "We're working on the final details. Check back soon.",
   "comingSoon.tagline": "Battuta Huna, Arabic for \"Battuta is here\"",
   "comingSoon.languageLabel": "Choose language",
 

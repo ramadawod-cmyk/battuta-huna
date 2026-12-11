@@ -9,8 +9,8 @@ const ar: typeof en = {
   "comingSoon.eyebrow": "قريبًا",
   // The coming-soon page is written in white Arabic (اللهجة البيضاء) on purpose, unlike the
   // Modern Standard Arabic used in the rest of the app.
-  "comingSoon.title": "بطوطة لسّه يجهّز شنطته",
-  "comingSoon.body": "قاعدين نكتشف الزوايا المخفية والحكايات الحلوة في المدن اللي تحبها. جهّز فضولك، الرحلة قرّبت.",
+  "comingSoon.title": "بطوطة قرّب يجهز",
+  "comingSoon.body": "نشتغل على آخر التفاصيل. ارجع لنا قريب.",
   "comingSoon.tagline": "بطوطة هنا",
   "comingSoon.languageLabel": "اختر اللغة",
 
