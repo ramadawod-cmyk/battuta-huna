@@ -1,15 +1,24 @@
 const https = require('https');
 
+// `token` is a user's access token for Auth calls. Pass SERVICE instead for a database (rest/v1)
+// write: it uses the server-only service role key, which bypasses Row-Level Security (falls back to
+// the anon key until SUPABASE_SERVICE_ROLE_KEY is set). See supabase-proxy.js's dbKeyHeaders.
+const SERVICE = Symbol('service');
+
 function supabaseRequest(path, method, body, token) {
   return new Promise((resolve, reject) => {
     const url = new URL(process.env.SUPABASE_URL + path);
     const payload = body ? JSON.stringify(body) : null;
-    const headers = {
-      'apikey': process.env.SUPABASE_ANON_KEY,
-      'Content-Type': 'application/json'
-    };
-    if (token) headers['Authorization'] = 'Bearer ' + token;
-    else headers['Authorization'] = 'Bearer ' + process.env.SUPABASE_ANON_KEY;
+    const headers = { 'Content-Type': 'application/json' };
+    if (token === SERVICE) {
+      const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+      headers['apikey'] = key;
+      // New-style `sb_secret_...` keys are only valid as `apikey`, never as a Bearer token.
+      if (key && key.startsWith('eyJ')) headers['Authorization'] = 'Bearer ' + key;
+    } else {
+      headers['apikey'] = process.env.SUPABASE_ANON_KEY;
+      headers['Authorization'] = 'Bearer ' + (token || process.env.SUPABASE_ANON_KEY);
+    }
     if (payload) headers['Content-Length'] = Buffer.byteLength(payload);
 
     const req = https.request({
@@ -114,7 +123,7 @@ exports.handler = async function(event) {
         `/rest/v1/trips?user_id=eq.${encodeURIComponent(dId)}&auth_user_id=is.null`,
         'PATCH',
         { auth_user_id: verifiedUserId },
-        process.env.SUPABASE_ANON_KEY
+        SERVICE
       );
       return { statusCode: 200, headers, body: JSON.stringify({ migrated: true }) };
     }

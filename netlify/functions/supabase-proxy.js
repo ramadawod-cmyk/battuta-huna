@@ -1,5 +1,18 @@
 const https = require('https');
 
+// Database access uses the server-only service role key, which bypasses Row-Level Security -- so the
+// tables can deny the public anon key entirely. Falls back to the anon key while
+// SUPABASE_SERVICE_ROLE_KEY isn't set yet, so deploying this before the env var exists breaks nothing.
+// Never expose this key to the client (no VITE_ prefix).
+function dbKeyHeaders() {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+  const headers = { 'apikey': key };
+  // Legacy keys are JWTs and go in Authorization too; new-style `sb_secret_...` keys must only be
+  // sent as `apikey` (Supabase rejects them as a Bearer token).
+  if (key && key.startsWith('eyJ')) headers['Authorization'] = 'Bearer ' + key;
+  return headers;
+}
+
 function request(method, path, body, prefer) {
   return new Promise((resolve, reject) => {
     const url = new URL(process.env.SUPABASE_URL + path);
@@ -10,8 +23,7 @@ function request(method, path, body, prefer) {
       path: url.pathname + url.search,
       method,
       headers: {
-        'apikey': process.env.SUPABASE_ANON_KEY,
-        'Authorization': 'Bearer ' + process.env.SUPABASE_ANON_KEY,
+        ...dbKeyHeaders(),
         'Content-Type': 'application/json',
         'Prefer': prefer ? `return=representation,${prefer}` : 'return=representation'
       }
