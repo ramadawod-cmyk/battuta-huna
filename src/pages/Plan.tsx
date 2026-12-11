@@ -114,7 +114,7 @@ function BotRow({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-start gap-[10px]">
       <div className="size-[32px] rounded-full bg-secondary-purple flex items-center justify-center shrink-0">
-        <BrandMark className="text-white" size={16} />
+        <BrandMark className="text-white" size={18} variant="mono" />
       </div>
       {children}
     </div>
@@ -734,7 +734,7 @@ export default function Plan() {
         <div className="flex flex-col flex-1 min-h-0 rounded-[24px] border border-secondary-purple/25 bg-white shadow-[0px_16px_40px_0px_rgba(48,48,48,0.06)] overflow-hidden">
           <div className="flex items-center gap-[12px] px-[20px] sm:px-[24px] h-[68px] shrink-0 border-b border-text-primary/10">
             <div className="size-[38px] rounded-full bg-secondary-purple flex items-center justify-center shrink-0">
-              <BrandMark className="text-white" size={20} />
+              <BrandMark className="text-white" size={22} variant="mono" />
             </div>
             <div>
               <p className="font-heading font-semibold text-[15px] text-text-primary leading-tight">Battuta</p>
