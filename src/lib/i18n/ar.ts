@@ -7,8 +7,10 @@ const ar: typeof en = {
   "settings.languageDescription": "اختر لغة عرض التطبيق",
 
   "comingSoon.eyebrow": "قريبًا",
-  "comingSoon.title": "بطوطة يجهّز حقيبته",
-  "comingSoon.body": "نرسم خريطة الزوايا الخفية والحكايات الهادئة في المدن التي تحبها. جهّز فضولك، فالرحلة تبدأ قريبًا.",
+  // The coming-soon page is written in white Arabic (اللهجة البيضاء) on purpose, unlike the
+  // Modern Standard Arabic used in the rest of the app.
+  "comingSoon.title": "بطوطة لسّه يجهّز شنطته",
+  "comingSoon.body": "قاعدين نكتشف الزوايا المخفية والحكايات الحلوة في المدن اللي تحبها. جهّز فضولك، الرحلة قرّبت.",
   "comingSoon.tagline": "بطوطة هنا",
   "comingSoon.languageLabel": "اختر اللغة",
 
