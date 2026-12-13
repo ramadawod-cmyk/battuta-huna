@@ -1,6 +1,8 @@
 import type { AiTaskName } from "./ai/tasks";
 import { getDeviceId } from "./device";
 import { clearSession, getSession, setSession } from "./sessionStore";
+import type { EditPreviewItem } from "./tripEdits";
+import type { TripDay } from "./types";
 
 type JsonBody = Record<string, unknown> | unknown[] | null;
 
@@ -107,9 +109,23 @@ export type TripChatMessage = {
   id: number;
   role: "user" | "assistant";
   content: string;
-  edit: unknown;
+  edit: TripChatEdit | null;
   edit_status: "pending" | "applied" | "cancelled" | null;
   created_at: string;
+};
+
+/** A change Battuta proposed, as the preview shows it (see src/lib/tripEdits.ts). */
+export type TripChatEdit = { summary: string; preview: EditPreviewItem[] };
+
+/**
+ * What the trip chat answers. `versions`: the message ids of applied edits that can still be
+ * undone, newest first. `days`: the trip's plan after an apply or undo.
+ */
+export type TripChatResponse = {
+  messages?: TripChatMessage[];
+  message?: TripChatMessage;
+  days?: TripDay[];
+  versions?: (number | null)[];
 };
 
 /** A trip chat request the server refused. `code` is "rate_limited" or "ai_busy" when known. */
@@ -125,10 +141,10 @@ export class TripChatError extends Error {
 
 /** The trip chat (netlify/functions/trip-chat.ts): only the trip's owner can read or add to it. */
 export async function tripChat(
-  action: "history" | "send",
+  action: "history" | "send" | "apply" | "cancel" | "undo",
   tripId: string,
-  extra: { text?: string; language?: "en" | "ar" } = {},
-): Promise<{ messages: TripChatMessage[] }> {
+  extra: { text?: string; language?: "en" | "ar"; messageId?: number } = {},
+): Promise<TripChatResponse> {
   try {
     return await signedInPost("/.netlify/functions/trip-chat", { action, tripId, ...extra });
   } catch (err) {

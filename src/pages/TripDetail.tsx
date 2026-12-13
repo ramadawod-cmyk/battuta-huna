@@ -383,7 +383,11 @@ export default function TripDetail() {
     </div>
 
     {chatOpen ? (
-      <TripChat tripId={trip.id} onClose={() => setChatOpen(false)} />
+      <TripChat
+        tripId={trip.id}
+        onClose={() => setChatOpen(false)}
+        onDaysChange={(days) => setTrip((prev) => (prev ? { ...prev, days } : prev))}
+      />
     ) : (
       <button
         type="button"
