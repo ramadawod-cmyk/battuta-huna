@@ -64,7 +64,9 @@ describe("poiBatch", () => {
   it("scopes a batch to one category, as highlights or hidden gems", () => {
     const highlights = build("poiBatch", { city: "Amman", country: "Jordan", focus: "highlights", category: CATEGORIES[0], count: 2 });
     expect(highlights.system).toContain(`Focus specifically on the "${CATEGORIES[0]}" category, on the best-known`);
-    expect(highlights.messages[0].content).toBe("Generate 2 points of interest for Amman, Jordan.");
+    expect(highlights.messages[0].content).toBe("Generate up to 2 points of interest for Amman, Jordan.");
+    expect(highlights.system).toContain("never a well-known place from another city");
+    expect(highlights.system).toContain("return fewer");
 
     const gems = build("poiBatch", { city: "Amman", country: "Jordan", focus: "hiddenGem", category: CATEGORIES[0], count: 2 });
     expect(gems.system).toContain("hidden gem");
