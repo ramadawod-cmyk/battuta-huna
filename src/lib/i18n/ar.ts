@@ -237,6 +237,10 @@ const ar: typeof en = {
   "tripChat.planChanged": "تغيّرت خطتك بعد هذا الاقتراح، لذلك لم يُطبَّق. اطلب من بطوطة مرة أخرى.",
   "tripChat.undoBlocked": "تغيّرت خطتك بعد هذا التعديل، لذلك لا يمكن التراجع عنه هنا.",
   "tripChat.actionFailed": "تعذّر تنفيذ ذلك. حاول مرة أخرى.",
+  "tripChat.headsUp": "تنبيه",
+  "tripChat.warnOverlap": "اليوم {day}: {name} يستمر حتى {endTime} ويتداخل مع {nextName}",
+  "tripChat.warnTravel": "اليوم {day}: الطريق من {name} إلى {nextName} يستغرق نحو {travelMinutes} دقيقة، والوقت بينهما {gapMinutes} دقيقة فقط",
+  "tripChat.warnLate": "اليوم {day} ينتهي الآن الساعة {endTime}",
 
   "sharedTrip.unavailableTitle": "هذه الرحلة غير متاحة.",
   "sharedTrip.unavailableBody": "ربما تم إلغاء مشاركتها، أو أن الرابط غير صحيح.",

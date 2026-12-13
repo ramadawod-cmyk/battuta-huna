@@ -1,7 +1,7 @@
 import type { AiTaskName } from "./ai/tasks";
 import { getDeviceId } from "./device";
 import { clearSession, getSession, setSession } from "./sessionStore";
-import type { EditPreviewItem } from "./tripEdits";
+import type { DayWarning, EditPreviewItem } from "./tripEdits";
 import type { TripDay } from "./types";
 
 type JsonBody = Record<string, unknown> | unknown[] | null;
@@ -115,7 +115,7 @@ export type TripChatMessage = {
 };
 
 /** A change Battuta proposed, as the preview shows it (see src/lib/tripEdits.ts). */
-export type TripChatEdit = { summary: string; preview: EditPreviewItem[] };
+export type TripChatEdit = { summary: string; preview: EditPreviewItem[]; warnings?: DayWarning[] };
 
 /**
  * What the trip chat answers. `versions`: the message ids of applied edits that can still be

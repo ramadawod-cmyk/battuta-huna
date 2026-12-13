@@ -1,5 +1,6 @@
 import { formatClockTime, siteToSlot } from "./slots";
 import { normalizePlaceName } from "./chatPlaces";
+import { haversineMeters } from "./distance";
 import type { Site, TripDay, TripSlot } from "./types";
 
 /*
@@ -33,15 +34,82 @@ export type EditPreviewItem = {
   newNameAr?: string | null;
 };
 
+/**
+ * A way a changed day no longer works: a stop running into the next one, too little time to get to
+ * the next stop, or a day ending too late. In data form so the app can word it in either language.
+ */
+export type DayWarning =
+  | { kind: "overlap"; day: number; name: string; nextName: string; endTime: string }
+  | { kind: "travel"; day: number; name: string; nextName: string; travelMinutes: number; gapMinutes: number }
+  | { kind: "late"; day: number; name: string; endTime: string };
+
 export type EditResult =
-  | { ok: true; days: TripDay[]; preview: EditPreviewItem[] }
+  | { ok: true; days: TripDay[]; preview: EditPreviewItem[]; warnings: DayWarning[] }
   | { ok: false; error: string };
+
+// A day should end by 11 PM; a few minutes either way are not worth a warning.
+const LATEST_END_MINUTES = 23 * 60;
+const SLACK_MINUTES = 5;
+const DEFAULT_STOP_MINUTES = 60;
+
+/**
+ * Rough travel time between two stops from their straight-line distance: walking up to about
+ * 1.2 km, otherwise by road (40% longer than a straight line) at city speed for the first 14 km and
+ * highway speed after that, plus time to get going. An estimate to catch "that's
+ * across the city", not exact minutes (no traffic, no transport modes yet).
+ */
+export function estimateTravelMinutes(meters: number): number {
+  const km = meters / 1000;
+  if (km <= 1.2) return Math.round(((km * 1.3) / 4.5) * 60);
+  const roadKm = km * 1.4;
+  return Math.round((Math.min(roadKm, 14) / 25) * 60 + (Math.max(roadKm - 14, 0) / 60) * 60 + 10);
+}
+
+/** What doesn't work on a day as planned: overlapping stops, too little travel time, a late end. */
+export function checkDayFit(day: TripDay): DayWarning[] {
+  const stops = day.slots
+    .filter((s) => !s._removed)
+    .map((s) => ({ slot: s, start: parseClockTime(s.time) }))
+    .filter((x): x is { slot: TripSlot; start: number } => x.start !== null);
+  const warnings: DayWarning[] = [];
+  stops.forEach(({ slot, start }, i) => {
+    const end = start + (typeof slot.durationMinutes === "number" && slot.durationMinutes > 0 ? slot.durationMinutes : DEFAULT_STOP_MINUTES);
+    const next = stops[i + 1];
+    if (!next) {
+      if (end > LATEST_END_MINUTES + SLACK_MINUTES) warnings.push({ kind: "late", day: day.day, name: slot.name, endTime: formatClockTime(end) });
+      return;
+    }
+    const gap = next.start - end;
+    if (gap < -SLACK_MINUTES) {
+      warnings.push({ kind: "overlap", day: day.day, name: slot.name, nextName: next.slot.name, endTime: formatClockTime(end) });
+      return;
+    }
+    const located = [slot.lat, slot.lng, next.slot.lat, next.slot.lng].every((n) => Number.isFinite(n) && n !== 0);
+    if (!located) return;
+    const travel = estimateTravelMinutes(haversineMeters(slot.lat, slot.lng, next.slot.lat, next.slot.lng));
+    if (travel > Math.max(gap, 0) + SLACK_MINUTES) {
+      warnings.push({ kind: "travel", day: day.day, name: slot.name, nextName: next.slot.name, travelMinutes: travel, gapMinutes: Math.max(gap, 0) });
+    }
+  });
+  return warnings;
+}
+
+/** A warning as plain English, for Battuta. */
+export function describeWarning(w: DayWarning): string {
+  if (w.kind === "overlap") return `Day ${w.day}: "${w.name}" runs until ${w.endTime}, past the start of "${w.nextName}".`;
+  if (w.kind === "travel") {
+    return `Day ${w.day}: getting from "${w.name}" to "${w.nextName}" takes about ${w.travelMinutes} min, but there are only ${w.gapMinutes} min between them.`;
+  }
+  return `Day ${w.day}: the day now ends at ${w.endTime} ("${w.name}"), too late for most travellers.`;
+}
+
+const warningKey = (w: DayWarning) => `${w.kind}|${w.day}|${w.name}|${"nextName" in w ? w.nextName : ""}`;
 
 /** The JSON schema of Battuta's propose_edit tool. */
 export const PROPOSE_EDIT_TOOL = {
   name: "propose_edit",
   description:
-    "Proposes a change to the itinerary. The traveller sees a preview with Apply and Cancel buttons; nothing changes until they tap Apply. Use it only when the traveller asks for a change or agrees to one you suggested. Put every change for this request in one call.",
+    "Proposes a change to the itinerary. The traveller sees a preview with Apply and Cancel buttons; nothing changes until they tap Apply. Use it only when the traveller asks for a change or agrees to one you suggested. Put every change for this request in one call; a new call replaces the earlier proposal, so it must include all the changes. The result says whether the changed days still work (stops overlapping, too little time to travel between stops, a day ending too late).",
   input_schema: {
     type: "object" as const,
     properties: {
@@ -124,6 +192,7 @@ export function applyEditChanges(days: TripDay[], changes: unknown, catalogue: S
   if (changes.length > MAX_CHANGES) return { ok: false, error: `At most ${MAX_CHANGES} changes at once.` };
 
   const plan: TripDay[] = structuredClone(days);
+  const touched = new Set<number>();
   const preview: EditPreviewItem[] = [];
   const findDay = (n: unknown) => plan.find((d) => d.day === n);
   const dayList = plan.map((d) => d.day).join(", ");
@@ -134,6 +203,7 @@ export function applyEditChanges(days: TripDay[], changes: unknown, catalogue: S
   for (const raw of changes) {
     const c = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
     const day = findDay(c.day);
+    if (day) touched.add(day.day);
     if (!day) return { ok: false, error: `There is no day ${String(c.day)}. The days are ${dayList}.` };
 
     if (c.action === "add") {
@@ -160,6 +230,7 @@ export function applyEditChanges(days: TripDay[], changes: unknown, catalogue: S
       preview.push({ action: "remove", ...base });
     } else if (c.action === "move") {
       const target = findDay(c.toDay);
+      if (target) touched.add(target.day);
       if (!target) return { ok: false, error: `There is no day ${String(c.toDay)}. The days are ${dayList}.` };
       if (target === day) return { ok: false, error: `"${slot.name}" is already on day ${day.day}; use retime to change its time.` };
       let time = slot.time;
@@ -191,7 +262,13 @@ export function applyEditChanges(days: TripDay[], changes: unknown, catalogue: S
       preview.push({ action: "replace", ...base, newName: place.name, newNameAr: place.name_ar ?? null, time: slot.time });
     }
   }
-  return { ok: true, days: plan, preview };
+  // Only problems this change causes: a day that was already tight before isn't Battuta's to fix here.
+  const warnings: DayWarning[] = [];
+  for (const n of touched) {
+    const before = new Set(checkDayFit(days.find((d) => d.day === n)!).map(warningKey));
+    warnings.push(...checkDayFit(plan.find((d) => d.day === n)!).filter((w) => !before.has(warningKey(w))));
+  }
+  return { ok: true, days: plan, preview, warnings };
 }
 
 /** JSON with object keys sorted, so the same plan always gives the same text (and hash). */

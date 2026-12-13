@@ -235,6 +235,10 @@ const en = {
   "tripChat.planChanged": "Your plan changed since this was suggested, so it wasn't applied. Ask Battuta again.",
   "tripChat.undoBlocked": "Your plan changed after this edit, so it can't be undone here.",
   "tripChat.actionFailed": "Couldn't do that. Please try again.",
+  "tripChat.headsUp": "Heads-up",
+  "tripChat.warnOverlap": "Day {day}: {name} runs until {endTime}, into {nextName}",
+  "tripChat.warnTravel": "Day {day}: about {travelMinutes} min from {name} to {nextName}, but only {gapMinutes} min between them",
+  "tripChat.warnLate": "Day {day} now ends at {endTime}",
 
   "sharedTrip.unavailableTitle": "This trip isn't available.",
   "sharedTrip.unavailableBody": "It may have been unshared, or the link is incorrect.",
