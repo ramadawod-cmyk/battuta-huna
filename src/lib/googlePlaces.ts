@@ -1,5 +1,6 @@
 import { getDeviceId } from "./device";
-import type { LookupResult } from "./googlePlacesApi";
+import { haversineMeters } from "./geo";
+import type { LookupResult, PlaceMatch } from "./googlePlacesApi";
 
 /*
  * Puts newly generated places on Google's map: each is looked up on Google Places (through the
@@ -10,6 +11,22 @@ import type { LookupResult } from "./googlePlacesApi";
  */
 
 const BATCH_SIZE = 25;
+
+// The AI's coordinates are usually within a few km of the real place (Masmak was 6 km off). A
+// Google result much further away is more likely a namesake than the place: "Edge of the World"
+// matched a tour company's office in Riyadh, 75 km from the cliffs.
+const MAX_KM_FROM_AI_PIN = 25;
+// Google results of these types are a business named after the place, not the place itself --
+// unless the generated place is itself a tour.
+const NAMESAKE_TYPES = new Set(["tour_agency", "travel_agency", "real_estate_agency", "tourist_information_center"]);
+
+/** Whether a Google result is believably the generated place, not a namesake. */
+function believable(row: Locatable, match: PlaceMatch): boolean {
+  if (Number.isFinite(row.lat) && Number.isFinite(row.lng) && haversineMeters(row.lat, row.lng, match.lat, match.lng) > MAX_KM_FROM_AI_PIN * 1000) {
+    return false;
+  }
+  return !(match.primaryType && NAMESAKE_TYPES.has(match.primaryType) && !/\btours?\b/i.test(row.name));
+}
 
 /** The fields a site or activity row needs for a Google lookup. */
 export type Locatable = {
@@ -44,8 +61,8 @@ export function googleMapsUrl(name: string, placeId: string): string {
 
 /**
  * Applies lookup results to rows: located rows get Google's coordinates, place ID and map link;
- * rows Google doesn't know or reports closed are dropped; rows whose lookup failed are kept as
- * they were. Two rows that turn out to be the same Google place, or a place the city already has
+ * rows Google doesn't know or reports closed are dropped; rows whose lookup failed, or whose match
+ * looks like a namesake (far from the AI's pin, or a tour agency), are kept as they were. Two rows that turn out to be the same Google place, or a place the city already has
  * (`knownPlaceIds`), keep only the first. Exported for tests.
  */
 export function applyLookups<T extends Locatable>(
@@ -59,8 +76,9 @@ export function applyLookups<T extends Locatable>(
   rows.forEach((row, i) => {
     const batch = results[Math.floor(i / BATCH_SIZE)];
     const result = batch ? batch[i % BATCH_SIZE] : undefined;
-    // No answer at all (lookup unavailable, or this one place errored): keep the AI's version.
-    if (result === undefined || (result && "error" in result)) {
+    // No answer at all (lookup unavailable, or this one place errored), or an answer that looks
+    // like a different place with the same name: keep the AI's version.
+    if (result === undefined || (result && "error" in result) || (result && !result.closed && !believable(row, result))) {
       kept.push({ ...row, google_place_id: null, google_location_at: null });
       return;
     }

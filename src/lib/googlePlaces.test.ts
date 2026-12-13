@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyLookups, googleMapsUrl } from "./googlePlaces";
+import { applyLookups, googleMapsUrl, type Locatable } from "./googlePlaces";
 import { isPlaceId, parseTextSearch, textSearchBody, toPlaceMatch } from "./googlePlacesApi";
 
 describe("Google Places request and response", () => {
@@ -19,6 +19,7 @@ describe("Google Places request and response", () => {
       places: [{ id: "ChIJmasmak0000", location: { latitude: 24.6312, longitude: 46.7134 }, businessStatus: "OPERATIONAL" }],
     };
     expect(parseTextSearch(response)).toEqual({ placeId: "ChIJmasmak0000", lat: 24.6312, lng: 46.7134, closed: false });
+    expect(toPlaceMatch({ ...response.places[0], primaryType: "tour_agency" })?.primaryType).toBe("tour_agency");
     expect(toPlaceMatch({ id: "ChIJgone000000", location: { latitude: 1, longitude: 2 }, businessStatus: "CLOSED_PERMANENTLY" })?.closed).toBe(true);
   });
 
@@ -69,11 +70,24 @@ describe("applyLookups", () => {
     expect(kept.map((r) => r.name)).toEqual(["Masmak Fortress"]);
   });
 
+  it("keeps the AI's version when Google's match looks like a namesake", () => {
+    // The AI's Edge of the World pin was right; Google matched a tour company's office 75 km away.
+    const edge: Locatable = { name: "Edge of the World (Jebel Fihrayn)", lat: 24.9167, lng: 45.9833, map_url: null };
+    const office = { placeId: "ChIJtouroffice0", lat: 24.7667, lng: 46.7071, closed: false, primaryType: "tour_agency" };
+    expect(applyLookups([edge], [[office]], new Set(), now)).toEqual([{ ...edge, google_place_id: null, google_location_at: null }]);
+    // A nearby tour agency is still a namesake...
+    const nearbyOffice = { ...office, lat: 24.92, lng: 45.99 };
+    expect(applyLookups([edge], [[nearbyOffice]], new Set(), now)[0].google_place_id).toBeNull();
+    // ...unless the generated place is a tour.
+    const tour = { ...edge, name: "Edge of the World Sunset Tour" };
+    expect(applyLookups([tour], [[nearbyOffice]], new Set(), now)[0].google_place_id).toBe("ChIJtouroffice0");
+  });
+
   it("reads results across batches of 25", () => {
     const rows = Array.from({ length: 27 }, (_, i) => row(`Place ${i}`));
-    const first = rows.slice(0, 25).map((_, i) => ({ placeId: `ChIJfirst${String(i).padStart(5, "0")}`, lat: 24, lng: 46, closed: false }));
-    const kept = applyLookups(rows, [first, [null, { placeId: "ChIJlast000000", lat: 25, lng: 47, closed: false }]], new Set(), now);
+    const first = rows.slice(0, 25).map((_, i) => ({ placeId: `ChIJfirst${String(i).padStart(5, "0")}`, lat: 24.7, lng: 46.7, closed: false }));
+    const kept = applyLookups(rows, [first, [null, { placeId: "ChIJlast000000", lat: 24.75, lng: 46.75, closed: false }]], new Set(), now);
     expect(kept).toHaveLength(26);
-    expect(kept[25]).toMatchObject({ name: "Place 26", google_place_id: "ChIJlast000000", lat: 25 });
+    expect(kept[25]).toMatchObject({ name: "Place 26", google_place_id: "ChIJlast000000", lat: 24.75 });
   });
 });
