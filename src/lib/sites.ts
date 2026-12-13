@@ -4,7 +4,7 @@ import type { PoiFocusMode } from "./ai/tasks";
 import { CATEGORIES, normalizeCategory } from "./categories";
 import { slugify, haversineMeters } from "./geo";
 import { track } from "./analytics";
-import { newPlacesOnly } from "./placeMatching";
+import { nearTheCity, newPlacesOnly } from "./placeMatching";
 import type { Site } from "./types";
 
 export type GeneratedPoi = {
@@ -163,7 +163,7 @@ export async function ensureCitySites(
   try {
     const { pois, failedBatches } = await generatePois(cityName, countryName, existing);
     const rows = pois.map((poi) => buildSiteRow(cityId, cityName, poi) as Site);
-    const newSites = newPlacesOnly(rows, existing);
+    const newSites = newPlacesOnly(nearTheCity(rows, existing), existing);
 
     if (newSites.length > 0) await db("upsertSites", { sites: newSites });
     if (failedBatches <= MAX_FAILED_POI_BATCHES) await markCityGenerated(cityId, "sites");

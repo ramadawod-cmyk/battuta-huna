@@ -101,6 +101,34 @@ export function dedupePlaces(sites: Site[], extraGroups: string[][] = []): Site[
   return sites.filter((s) => keptNames.has(s.name));
 }
 
+const MAX_KM_FROM_CITY = 150;
+const MAX_KM_FROM_CITY_DAY_TRIP = 250;
+
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/**
+ * The items of `incoming` within reach of the city: at most 150 km from it (250 km for a day
+ * trip), and with real coordinates. Asked for a fixed number per category, the AI filled Riyadh's
+ * with famous Saudi places elsewhere (Asir National Park, 841 km; Ithra in Dhahran, 388 km). The
+ * city's position is the median of all its known places, so a few wrong ones can't move it.
+ */
+export function nearTheCity<T extends Site>(incoming: T[], existing: Site[]): T[] {
+  const located = (s: Site) => Number.isFinite(s.lat) && Number.isFinite(s.lng);
+  const all = [...existing, ...incoming].filter(located);
+  if (all.length < 3) return incoming.filter(located);
+  const lat = median(all.map((s) => s.lat));
+  const lng = median(all.map((s) => s.lng));
+  return incoming.filter((s) => {
+    if (!located(s)) return false;
+    const limitKm = s.category === "Day Trip" ? MAX_KM_FROM_CITY_DAY_TRIP : MAX_KM_FROM_CITY;
+    return haversineMeters(lat, lng, s.lat, s.lng) <= limitKm * 1000;
+  });
+}
+
 /**
  * The items of `incoming` that are not the same real place as anything in `existing`, or as a
  * better copy elsewhere in `incoming` (same rules and preference as dedupePlaces). Used before

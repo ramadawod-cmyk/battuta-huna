@@ -3,7 +3,7 @@ import { cityAlreadyGenerated, markCityGenerated } from "./cityGeneration";
 import { ACTIVITY_TYPES, normalizeActivityType } from "./activityTypes";
 import { slugify } from "./geo";
 import { track } from "./analytics";
-import { newPlacesOnly } from "./placeMatching";
+import { nearTheCity, newPlacesOnly } from "./placeMatching";
 import type { Activity, Site } from "./types";
 
 /**
@@ -129,9 +129,10 @@ async function generateActivities(
 // As for places: a pass with more failed batches than this isn't marked, so it gets retried.
 const MAX_FAILED_ACTIVITY_BATCHES = 2;
 
-/** Drops generated activities that are the same real place as a cached one or a better new copy. */
+/** Drops generated activities far from the city, or the same real place as a cached one or a better new copy. */
 function newActivitiesOnly(rows: Activity[], existing: Activity[]): Activity[] {
-  const keepIds = new Set(newPlacesOnly(rows.map(activityToCandidate), existing.map(activityToCandidate)).map((c) => c.id));
+  const cached = existing.map(activityToCandidate);
+  const keepIds = new Set(newPlacesOnly(nearTheCity(rows.map(activityToCandidate), cached), cached).map((c) => c.id));
   return rows.filter((row) => keepIds.has(row.id));
 }
 
