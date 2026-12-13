@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import BackLink from "../components/BackLink";
 import SiteDetailModal from "../components/SiteDetailModal";
 import SwapPanel from "../components/SwapPanel";
+import TripChat from "../components/TripChat";
 import TripDayMap from "../components/TripDayMap";
 import { TripGuide, TripItinerary } from "../components/TripContent";
 import { aiTask, db } from "../lib/api";
@@ -40,6 +41,7 @@ export default function TripDetail() {
   const [swapTarget, setSwapTarget] = useState<{ day: number; slotName: string } | null>(null);
   const [selectedSite, setSelectedSite] = useState<{ day: number; slot: TripSlot } | null>(null);
   const [sharingBusy, setSharingBusy] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [shareError, setShareError] = useState<string | null>(null);
   const [linkCopied, setLinkCopied] = useState<{ url: string; copied: boolean } | null>(null);
   // Which day's stops the embedded map (right column) is currently showing -- defaults to the
@@ -379,6 +381,21 @@ export default function TripDetail() {
         />
       )}
     </div>
+
+    {chatOpen ? (
+      <TripChat tripId={trip.id} onClose={() => setChatOpen(false)} />
+    ) : (
+      <button
+        type="button"
+        onClick={() => {
+          setChatOpen(true);
+          track("Trip Chat Opened", { trip_id: trip.id });
+        }}
+        className="fixed z-30 bottom-[20px] end-[20px] h-[52px] px-[22px] rounded-full bg-primary-orange text-white font-bold text-[14px] tracking-[0.5px] shadow-[0px_12px_32px_0px_rgba(48,48,48,0.25)] transition-opacity hover:opacity-90"
+      >
+        {t("tripChat.open")}
+      </button>
+    )}
     </div>
   );
 }

@@ -6,9 +6,11 @@ type JsonBody = Record<string, unknown> | unknown[] | null;
 
 class HttpError extends Error {
   readonly status: number;
-  constructor(message: string, status: number) {
+  readonly code: string | null;
+  constructor(message: string, status: number, code: string | null = null) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -24,7 +26,7 @@ async function postJson(url: string, body: JsonBody, extraHeaders?: Record<strin
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new HttpError(data?.error || `Request to ${url} failed with status ${res.status}`, res.status);
+    throw new HttpError(data?.error || `Request to ${url} failed with status ${res.status}`, res.status, data?.code ?? null);
   }
   return data;
 }
@@ -84,16 +86,54 @@ function authHeader(): Record<string, string> {
  * signed-in user's access token (the server verifies it; it never trusts a user id in the body),
  * and transparently refreshes an expired token once before giving up.
  */
-export async function db(action: string, data: Record<string, unknown> = {}): Promise<any> {
-  const url = "/.netlify/functions/supabase-proxy";
+export function db(action: string, data: Record<string, unknown> = {}): Promise<any> {
+  return signedInPost("/.netlify/functions/supabase-proxy", { action, data });
+}
+
+/** POST with the device id and the signed-in user's token, refreshing an expired token once. */
+async function signedInPost(url: string, body: JsonBody): Promise<any> {
   try {
-    return await postJson(url, { action, data }, authHeader());
+    return await postJson(url, body, authHeader());
   } catch (err) {
     if (!(err instanceof HttpError) || err.status !== 401) throw err;
     const result = await refreshSession();
     if (result === "expired") throw new Error("Your sign-in has expired. Please sign in again.");
     if (result === "unavailable") throw new Error("Couldn't reach the server. Please try again.");
-    return postJson(url, { action, data }, authHeader());
+    return postJson(url, body, authHeader());
+  }
+}
+
+export type TripChatMessage = {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  edit: unknown;
+  edit_status: "pending" | "applied" | "cancelled" | null;
+  created_at: string;
+};
+
+/** A trip chat request the server refused. `code` is "rate_limited" or "ai_busy" when known. */
+export class TripChatError extends Error {
+  readonly status: number;
+  readonly code: string | null;
+  constructor(message: string, status: number, code: string | null) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/** The trip chat (netlify/functions/trip-chat.ts): only the trip's owner can read or add to it. */
+export async function tripChat(
+  action: "history" | "send",
+  tripId: string,
+  text?: string,
+): Promise<{ messages: TripChatMessage[] }> {
+  try {
+    return await signedInPost("/.netlify/functions/trip-chat", { action, tripId, text });
+  } catch (err) {
+    if (err instanceof HttpError) throw new TripChatError(err.message, err.status, err.code);
+    throw err;
   }
 }
 
