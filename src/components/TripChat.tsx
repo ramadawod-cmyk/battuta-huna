@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import sendArrow from "../assets/plan/send-arrow.svg";
 import BrandMark from "./BrandMark";
+import ChatText from "./ChatText";
 import { TripChatError, tripChat, type TripChatMessage } from "../lib/api";
 import { track } from "../lib/analytics";
 import { useTranslation } from "../lib/LanguageContext";
@@ -134,8 +135,8 @@ export default function TripChat({ tripId, onClose }: { tripId: string; onClose:
           m.role === "assistant" ? (
             <BotRow key={m.id}>
               <div className="flex flex-col gap-[4px] max-w-[85%]">
-                <div className="rounded-[20px] rounded-es-[6px] px-[18px] py-[12px] text-[14px] leading-[1.55] bg-surface-lavender text-text-primary whitespace-pre-line" dir="auto">
-                  {m.content}
+                <div className="rounded-[20px] rounded-es-[6px] px-[18px] py-[12px] text-[14px] leading-[1.55] bg-surface-lavender text-text-primary" dir="auto">
+                  <ChatText text={m.content} />
                 </div>
                 <span className="text-[11px] text-text-secondary ps-[4px]">{time(m.created_at)}</span>
               </div>
