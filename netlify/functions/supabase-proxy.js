@@ -105,6 +105,26 @@ function authFailure(auth, headers) {
   return null;
 }
 
+// Who may change a trip. A trip in an account (auth_user_id set) belongs to that account: only a
+// request with that user's verified token may change it. A guest trip (no account) belongs to the
+// device that made it. Device ids are only ever trusted for guest trips.
+//
+// Verifies the caller, then applies a write to one trip they own. Replies 404 when no trip matched
+// (not theirs, or gone), instead of reporting success for a write that changed nothing.
+async function writeOwnTrip(event, headers, deviceId, tripId, method, body) {
+  if (!tripId || typeof tripId !== 'string') return { statusCode: 400, headers, body: JSON.stringify({ error: 'tripId required' }) };
+  const auth = await verifyUser(event);
+  const authFail = authFailure(auth, headers);
+  if (authFail) return authFail;
+  const guestTrip = `and(auth_user_id.is.null,user_id.eq.${enc(deviceId)})`;
+  const filter = auth.userId ? `or=(auth_user_id.eq.${enc(auth.userId)},${guestTrip})` : `or=(${guestTrip})`;
+  const res = await request(method, `/rest/v1/trips?id=eq.${enc(tripId)}&${filter}`, body);
+  if (res.status < 300 && Array.isArray(res.body) && res.body.length === 0) {
+    return { statusCode: 404, headers, body: JSON.stringify({ error: 'Trip not found' }) };
+  }
+  return null;
+}
+
 exports.handler = async function(event) {
   dbErrors = [];
   const result = await handle(event);
@@ -338,19 +358,25 @@ async function handle(event) {
     // ── UPDATE TRIP STATUS ───────────────────────────
     if (action === 'updateTripStatus') {
       const { tripId, status, days, groupType, pace, budget } = data;
-      const patch = { status };
-      if (days) patch.days = days;
+      const patch = {};
+      if (status) patch.status = status;
+      if (days) {
+        if (!Array.isArray(days)) return { statusCode: 400, headers, body: JSON.stringify({ error: 'days must be a list' }) };
+        patch.days = days;
+      }
       if (groupType) patch.group_type = groupType;
       if (pace) patch.pace = pace;
       if (budget) patch.budget = budget;
-      const res = await request('PATCH', `/rest/v1/trips?id=eq.${enc(tripId)}&user_id=eq.${enc(deviceId)}`, patch);
+      const fail = await writeOwnTrip(event, headers, deviceId, tripId, 'PATCH', patch);
+      if (fail) return fail;
       return { statusCode: 200, headers, body: JSON.stringify({ updated: true }) };
     }
 
     // ── SET TRIP VISIBILITY (public share toggle) ────
     if (action === 'setTripVisibility') {
       const { tripId, isPublic } = data;
-      const res = await request('PATCH', `/rest/v1/trips?id=eq.${enc(tripId)}&user_id=eq.${enc(deviceId)}`, { is_public: !!isPublic });
+      const fail = await writeOwnTrip(event, headers, deviceId, tripId, 'PATCH', { is_public: !!isPublic });
+      if (fail) return fail;
       return { statusCode: 200, headers, body: JSON.stringify({ updated: true }) };
     }
 
@@ -397,7 +423,8 @@ async function handle(event) {
     // ── DELETE TRIP ──────────────────────────────────
     if (action === 'deleteTrip') {
       const { tripId } = data;
-      const res = await request('DELETE', `/rest/v1/trips?id=eq.${enc(tripId)}&user_id=eq.${enc(deviceId)}`);
+      const fail = await writeOwnTrip(event, headers, deviceId, tripId, 'DELETE');
+      if (fail) return fail;
       return { statusCode: 200, headers, body: JSON.stringify({ deleted: true }) };
     }
 
