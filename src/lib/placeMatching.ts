@@ -102,6 +102,23 @@ export function dedupePlaces(sites: Site[], extraGroups: string[][] = []): Site[
 }
 
 /**
+ * The items of `incoming` that are not the same real place as anything in `existing`, or as a
+ * better copy elsewhere in `incoming` (same rules and preference as dedupePlaces). Used before
+ * saving generated places and activities, so duplicates never reach the database: parallel
+ * batches don't see each other's picks, and Trabzon came back with seven Uzungöl entries.
+ */
+export function newPlacesOnly<T extends Site>(incoming: T[], existing: Site[]): T[] {
+  const seen: Site[] = [...existing];
+  const kept = new Set<T>();
+  for (const item of [...incoming].sort((a, b) => keepScore(b) - keepScore(a))) {
+    if (seen.some((s) => isSamePlace(s, item))) continue;
+    seen.push(item);
+    kept.add(item);
+  }
+  return incoming.filter((item) => kept.has(item));
+}
+
+/**
  * Names of candidates the traveller explicitly asked for in their free-text notes ("want to see
  * Uzungol lake"): every distinctive word of the place's English or Arabic name appears in the
  * notes. Deliberately conservative -- generic words alone ("the castle") never match.
