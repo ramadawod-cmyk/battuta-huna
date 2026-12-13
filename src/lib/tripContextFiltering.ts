@@ -27,3 +27,32 @@ export async function filterUnsuitableForFamily(familyNotes: string, sites: Site
     return [];
   }
 }
+
+export type PlaceMatches = { duplicates: string[][]; requested: string[] };
+
+/**
+ * AI backup for placeMatching.ts: same-place duplicates under different names, and the places the
+ * traveller's notes ask for. Best-effort -- any failure just means the free name matching alone
+ * applies. Names not in `sites` are dropped so the model can't add places.
+ */
+export async function matchPlacesWithAi(cityName: string, notes: string, sites: Site[]): Promise<PlaceMatches> {
+  const empty: PlaceMatches = { duplicates: [], requested: [] };
+  if (sites.length < 2) return empty;
+  const known = new Set(sites.map((s) => s.name));
+  const candidates = sites.slice(0, 200).map((s) => ({ name: s.name, category: s.category }));
+  try {
+    const text = await aiTask("matchPlaces", { city: cityName, notes: notes.trim().slice(0, 1000), candidates });
+    const start = text.indexOf("{");
+    const end = text.lastIndexOf("}");
+    if (start === -1 || end === -1) return empty;
+    const parsed = JSON.parse(text.slice(start, end + 1));
+    const names = (v: unknown): string[] =>
+      Array.isArray(v) ? v.filter((n): n is string => typeof n === "string" && known.has(n)) : [];
+    const duplicates = Array.isArray(parsed.duplicates)
+      ? parsed.duplicates.map(names).filter((g: string[]) => g.length >= 2)
+      : [];
+    return { duplicates, requested: names(parsed.requested) };
+  } catch {
+    return empty;
+  }
+}

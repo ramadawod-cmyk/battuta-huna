@@ -26,7 +26,7 @@ describe("model routing", () => {
   });
 
   it("runs the simple translate/classify/title calls on Haiku at low effort", () => {
-    for (const task of ["dayTitles", "translateDescription", "translateTips", "translateActivities", "translateSites", "classifySites"] as const) {
+    for (const task of ["dayTitles", "translateDescription", "translateTips", "translateActivities", "translateSites", "classifySites", "matchPlaces"] as const) {
       expect(AI_TASKS[task].model).toBe(HAIKU);
       expect(AI_TASKS[task].effort).toBe("low");
     }

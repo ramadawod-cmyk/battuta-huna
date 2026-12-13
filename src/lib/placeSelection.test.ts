@@ -49,6 +49,24 @@ describe("pickDefaultPlaces", () => {
   });
 });
 
+describe("pickDefaultPlaces options", () => {
+  it("always includes requested places, even past the cap and outside the interests", () => {
+    const filler = Array.from({ length: 30 }, (_, i) => makeSite({ name: `Must ${i}`, must_see: true }));
+    const lake = makeSite({ name: "Uzungöl", category: "Nature" });
+    const picked = pickDefaultPlaces([...filler, lake], ["History"], 1, { requested: new Set(["Uzungöl"]) });
+    expect(picked.has("Uzungöl")).toBe(true);
+    expect(picked.size).toBe(14);
+  });
+
+  it("drops excluded places unless they were requested", () => {
+    const sites = [makeSite({ name: "Bar Street", must_see: true }), makeSite({ name: "Museum" })];
+    expect(pickDefaultPlaces(sites, [], 1, { exclude: new Set(["Bar Street"]) }).has("Bar Street")).toBe(false);
+    expect(
+      pickDefaultPlaces(sites, [], 1, { exclude: new Set(["Bar Street"]), requested: new Set(["Bar Street"]) }).has("Bar Street"),
+    ).toBe(true);
+  });
+});
+
 describe("pickDefaultPlacesForLegs", () => {
   const legs: PlanLeg[] = [
     { city: "Rome", country: "Italy", country_id: "italy", days: 1 },

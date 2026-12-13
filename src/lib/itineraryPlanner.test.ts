@@ -71,6 +71,17 @@ describe("splitDaysAcrossLegs", () => {
 });
 
 describe("planItinerary", () => {
+  it("gives a far-off requested place a day of its own even when the city has more must-sees than days", () => {
+    // Trabzon-like: plenty of must-see places in the centre, the requested lake ~80 km away.
+    const centre = makeSites(41.0, 39.72, 8, "trabzon").map((s) => ({ ...s, must_see: true }));
+    const lake: Site = { ...makeSites(40.62, 40.28, 1, "lake")[0], name: "Uzungöl", city_id: "trabzon", duration_minutes: 120 };
+    const withoutRequest = planItinerary([...centre, lake], 2, "Relaxed");
+    expect(withoutRequest.flatMap((d) => d.slots).some((s) => s.name === "Uzungöl")).toBe(false);
+
+    const days = planItinerary([...centre, lake], 2, "Relaxed", new Set(["Uzungöl"]));
+    expect(days[0].slots.some((s) => s.name === "Uzungöl")).toBe(true);
+  });
+
   it("pins the evening-affinity taxonomy against ACTIVITY_TYPES so a rename doesn't silently break scheduling", () => {
     expect(ACTIVITY_TYPES).toContain("Nightlife & Drinks");
     expect(ACTIVITY_TYPES).toContain("Live Entertainment");

@@ -136,16 +136,19 @@ function routeOrder(seed: Site, rest: Site[]): Site[] {
  * within a day are ordered to minimize backtracking. Replaces asking an LLM to independently pick
  * a subset per day, which is what caused some days to end up overloaded and others empty.
  */
-export function planItinerary(sites: Site[], duration: number, pace: string): TripDay[] {
+export function planItinerary(sites: Site[], duration: number, pace: string, requested: Set<string> = new Set()): TripDay[] {
   const days = Math.max(1, duration);
   const budgetMinutes = touringBudgetMinutes(pace);
 
-  // Must-see first so they win contested slots; stable order otherwise. Evening-affinity
-  // activities (nightlife, live entertainment) are held out of the daytime pool entirely -- they
-  // get assigned separately below and appended after dinner, instead of competing for a 2pm slot
-  // just because they happened to be geographically nearest.
-  const priority = [...sites].sort((a, b) => Number(!!b.must_see) - Number(!!a.must_see));
-  const mustSeeQueue = priority.filter((s) => s.must_see);
+  // Places the traveller asked for by name first, then must-see, so they win contested slots and
+  // seed days of their own (a far-off requested place like a mountain lake gets its own day
+  // instead of never being reached); stable order otherwise. Evening-affinity activities
+  // (nightlife, live entertainment) are held out of the daytime pool entirely -- they get assigned
+  // separately below and appended after dinner, instead of competing for a 2pm slot just because
+  // they happened to be geographically nearest.
+  const rank = (s: Site) => (requested.has(s.name) ? 2 : s.must_see ? 1 : 0);
+  const priority = [...sites].sort((a, b) => rank(b) - rank(a));
+  const mustSeeQueue = priority.filter((s) => rank(s) > 0);
   const remaining = new Set(priority.filter((s) => !isEveningAffinity(s)));
 
   const dayGroups: Site[][] = [];
@@ -323,11 +326,11 @@ export function splitDaysAcrossLegs(duration: number, legCount: number): number[
  * days, just empty ones, exactly like planItinerary does for a single city that runs out of
  * candidates -- it doesn't throw and doesn't steal days from other legs.
  */
-export function planMultiCityItinerary(legs: ItineraryLeg[], pace: string): TripDay[] {
+export function planMultiCityItinerary(legs: ItineraryLeg[], pace: string, requested: Set<string> = new Set()): TripDay[] {
   const allDays: TripDay[] = [];
   let dayOffset = 0;
   for (const leg of legs) {
-    const legDays = planItinerary(leg.sites, leg.days, pace);
+    const legDays = planItinerary(leg.sites, leg.days, pace, requested);
     for (const day of legDays) {
       allDays.push({
         ...day,
