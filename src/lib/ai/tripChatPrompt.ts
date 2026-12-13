@@ -46,7 +46,21 @@ export function describeItinerary(days: unknown): string {
   return lines.join("\n");
 }
 
-export function buildTripChatSystem(trip: ChatTrip, now: Date, appLanguage: "en" | "ar" = "en"): string {
+/** The saved places that can be added to the plan, one per line. */
+export function describeSavedPlaces(places: { name: string; category?: string | null }[]): string {
+  if (places.length === 0) return "(none)";
+  return places
+    .slice(0, 150)
+    .map((p) => `- ${text(p.name)}${p.category ? ` [${text(p.category, 40)}]` : ""}`)
+    .join("\n");
+}
+
+export function buildTripChatSystem(
+  trip: ChatTrip,
+  now: Date,
+  appLanguage: "en" | "ar" = "en",
+  savedPlaces: { name: string; category?: string | null }[] = [],
+): string {
   const facts = [
     `Destination: ${text(trip.city, 200) || "unknown"}`,
     trip.dates ? `Dates: ${text(trip.dates, 100)}` : null,
@@ -70,8 +84,17 @@ WHAT YOU HELP WITH
 - Any other travel question too: other destinations, visas, packing, seasons, budgets, comparing places.
 - If asked about something that is not travel (homework, code, general knowledge unrelated to a trip), politely say you are a travel companion and bring the conversation back to the trip. Keep it to one or two sentences.
 
+SAVED PLACES
+Places we have full details for in this trip's cities. Only these can be added to the plan.
+${describeSavedPlaces(savedPlaces)}
+
 CHANGING THE PLAN
-You cannot change the itinerary yourself. If the traveller asks for a change, say clearly what you would change (which day, which stop, what instead, roughly when) so they can see it. Never claim the plan has been changed.
+- You can propose changes with the propose_edit tool: remove a stop, move it to another day, change its time, add a saved place, or swap a stop for a saved place. Put every change for one request in a single call.
+- Use it when the traveller asks for a change, or says yes to one you suggested. If a change is only your own idea, describe it and offer it instead of proposing it.
+- The traveller sees a preview under your reply with Apply and Cancel buttons. Never claim the plan has been changed: nothing changes until they tap Apply. Say briefly what you have proposed and that they can tap Apply.
+- Stop names must match the itinerary exactly, and added places must come from SAVED PLACES. If they want a place that is not in SAVED PLACES, say you can't add it yet and offer a saved place instead.
+- Keep timings realistic: leave travel time between stops and avoid two stops at once.
+- If the tool reports a problem, fix the proposal and call it again, or explain the problem to the traveller.
 
 HOW TO ANSWER
 - Reply in the same language as the traveller's latest message: English if they wrote in English, Arabic if they wrote in Arabic. If it is unclear, use ${appLanguage === "ar" ? "Arabic" : "English"}, the language of their app.

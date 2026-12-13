@@ -5,14 +5,21 @@ import ChatText from "./ChatText";
 import ChatPlaceCards from "./ChatPlaceCards";
 import { APIProvider } from "@vis.gl/react-google-maps";
 import { splitPlaces } from "../lib/chatPlaces";
-import { TripChatError, tripChat, type TripChatMessage } from "../lib/api";
+import { TripChatError, tripChat, type TripChatEdit, type TripChatMessage } from "../lib/api";
+import type { EditPreviewItem } from "../lib/tripEdits";
+import type { TripDay } from "../lib/types";
 import { track } from "../lib/analytics";
 import { useTranslation } from "../lib/LanguageContext";
+import type en from "../lib/i18n/en";
 
 /*
  * The trip chat (M2): talk to Battuta about a built trip. A bottom sheet on phones and tablets; on
  * wide screens it takes the map's column. The conversation is saved on the server, so it is still
  * there when the traveller comes back.
+ *
+ * A change Battuta proposes shows as a preview under its reply; the trip changes only when the
+ * traveller taps Apply (checked again on the server), and each applied change can be undone, newest
+ * first. After an apply or undo the trip page gets the new plan through onDaysChange.
  */
 
 const SUGGESTION_KEYS = ["tripChat.suggestion1", "tripChat.suggestion2", "tripChat.suggestion3"] as const;
@@ -28,13 +35,24 @@ function BotRow({ children }: { children: ReactNode }) {
   );
 }
 
-export default function TripChat({ tripId, onClose }: { tripId: string; onClose: () => void }) {
+export default function TripChat({
+  tripId,
+  onClose,
+  onDaysChange,
+}: {
+  tripId: string;
+  onClose: () => void;
+  onDaysChange: (days: TripDay[]) => void;
+}) {
   const { t, language } = useTranslation();
   const [messages, setMessages] = useState<TripChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Message ids of applied edits that can still be undone, newest first.
+  const [versions, setVersions] = useState<(number | null)[]>([]);
+  const [busyId, setBusyId] = useState<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -42,7 +60,11 @@ export default function TripChat({ tripId, onClose }: { tripId: string; onClose:
     let cancelled = false;
     setLoading(true);
     tripChat("history", tripId)
-      .then((res) => !cancelled && setMessages(res.messages))
+      .then((res) => {
+        if (cancelled) return;
+        setMessages(res.messages ?? []);
+        setVersions(res.versions ?? []);
+      })
       .catch(() => !cancelled && setError(t("tripChat.loadFailed")))
       .finally(() => !cancelled && setLoading(false));
     return () => {
@@ -71,7 +93,15 @@ export default function TripChat({ tripId, onClose }: { tripId: string; onClose:
     track("Trip Chat Message Sent", { trip_id: tripId, length: text.length, from_suggestion: raw !== input });
     try {
       const res = await tripChat("send", tripId, { text, language: language === "ar" ? "ar" : "en" });
-      setMessages((prev) => [...prev, ...res.messages]);
+      const added = res.messages ?? [];
+      // A new suggestion replaces any older one still waiting for an answer (as on the server).
+      setMessages((prev) => [
+        ...(added.some((m) => m.edit_status === "pending")
+          ? prev.map((m) => (m.edit_status === "pending" ? { ...m, edit_status: "cancelled" as const } : m))
+          : prev),
+        ...added,
+      ]);
+      if (res.versions) setVersions(res.versions);
     } catch (err) {
       setInput(text);
       const code = err instanceof TripChatError ? err.code : null;
@@ -79,6 +109,30 @@ export default function TripChat({ tripId, onClose }: { tripId: string; onClose:
     } finally {
       setSending(null);
       inputRef.current?.focus();
+    }
+  }
+
+  async function act(action: "apply" | "cancel" | "undo", messageId: number) {
+    if (busyId !== null) return;
+    setBusyId(messageId);
+    setError(null);
+    track(`Trip Chat Edit ${action === "apply" ? "Applied" : action === "cancel" ? "Cancelled" : "Undone"}`, { trip_id: tripId });
+    try {
+      const res = await tripChat(action, tripId, action === "undo" ? {} : { messageId });
+      const updated = res.message;
+      if (updated) setMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+      if (res.versions) setVersions(res.versions);
+      if (res.days) onDaysChange(res.days);
+    } catch (err) {
+      const code = err instanceof TripChatError ? err.code : null;
+      if (code === "plan_changed") {
+        setError(t(action === "undo" ? "tripChat.undoBlocked" : "tripChat.planChanged"));
+        if (action === "apply") setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, edit_status: "cancelled" } : m)));
+      } else {
+        setError(t("tripChat.actionFailed"));
+      }
+    } finally {
+      setBusyId(null);
     }
   }
 
@@ -136,7 +190,15 @@ export default function TripChat({ tripId, onClose }: { tripId: string; onClose:
 
         {messages.map((m) =>
           m.role === "assistant" ? (
-            <AssistantMessage key={m.id} content={m.content} time={time(m.created_at)} />
+            <AssistantMessage
+              key={m.id}
+              message={m}
+              time={time(m.created_at)}
+              undoable={versions[0] === m.id}
+              stillApplied={versions.includes(m.id)}
+              busy={busyId === m.id}
+              onAct={(action) => act(action, m.id)}
+            />
           ) : (
             <div key={m.id} className="self-end flex flex-col items-end gap-[4px] max-w-[85%]">
               <div className="rounded-[20px] rounded-ee-[6px] px-[18px] py-[12px] text-[14px] leading-[1.55] bg-secondary-purple text-white whitespace-pre-line" dir="auto">
@@ -201,10 +263,24 @@ export default function TripChat({ tripId, onClose }: { tripId: string; onClose:
   );
 }
 
-/** One reply from Battuta: its text, then a Google card for each place it named. */
-function AssistantMessage({ content, time }: { content: string; time: string }) {
+/** One reply from Battuta: its text, a proposed change if it made one, then a Google card for each place it named. */
+function AssistantMessage({
+  message,
+  time,
+  undoable,
+  stillApplied,
+  busy,
+  onAct,
+}: {
+  message: TripChatMessage;
+  time: string;
+  undoable: boolean;
+  stillApplied: boolean;
+  busy: boolean;
+  onAct: (action: "apply" | "cancel" | "undo") => void;
+}) {
   const { language } = useTranslation();
-  const { text, places } = splitPlaces(content);
+  const { text, places } = splitPlaces(message.content);
   const mapsKey = import.meta.env.VITE_GOOGLE_MAPS_KEY;
   return (
     <BotRow>
@@ -212,6 +288,16 @@ function AssistantMessage({ content, time }: { content: string; time: string }) 
         <div className="rounded-[20px] rounded-es-[6px] px-[18px] py-[12px] text-[14px] leading-[1.55] bg-surface-lavender text-text-primary" dir="auto">
           <ChatText text={text} />
         </div>
+        {message.edit && message.edit_status && (
+          <EditCard
+            edit={message.edit}
+            status={message.edit_status}
+            undoable={undoable}
+            stillApplied={stillApplied}
+            busy={busy}
+            onAct={onAct}
+          />
+        )}
         {places.length > 0 && mapsKey && (
           <APIProvider apiKey={mapsKey} language={language}>
             <ChatPlaceCards places={places} />
@@ -220,5 +306,93 @@ function AssistantMessage({ content, time }: { content: string; time: string }) 
         <span className="text-[11px] text-text-secondary ps-[4px]">{time}</span>
       </div>
     </BotRow>
+  );
+}
+
+/** One line of a proposed change, worded in the app's language. */
+function previewLine(item: EditPreviewItem, language: string, t: (key: keyof typeof en, vars?: Record<string, string | number>) => string): string {
+  const pick = (en: string | undefined, ar: string | null | undefined) => (language === "ar" && ar ? ar : en || "");
+  const vars = {
+    day: item.day,
+    toDay: item.toDay ?? "",
+    time: item.time ?? "",
+    name: pick(item.name, item.nameAr),
+    newName: pick(item.newName, item.newNameAr),
+  };
+  const key = ({
+    remove: "tripChat.editRemove",
+    move: "tripChat.editMove",
+    retime: "tripChat.editRetime",
+    add: "tripChat.editAdd",
+    replace: "tripChat.editReplace",
+  } as const)[item.action];
+  return t(key, vars);
+}
+
+/**
+ * The preview of a change Battuta proposed: exactly what will change, then Apply and Cancel while it
+ * waits for an answer, or what happened to it. Only the newest applied change can be undone.
+ */
+function EditCard({
+  edit,
+  status,
+  undoable,
+  stillApplied,
+  busy,
+  onAct,
+}: {
+  edit: TripChatEdit;
+  status: "pending" | "applied" | "cancelled";
+  undoable: boolean;
+  stillApplied: boolean;
+  busy: boolean;
+  onAct: (action: "apply" | "cancel" | "undo") => void;
+}) {
+  const { t, language } = useTranslation();
+  const outcome =
+    status === "cancelled" ? t("tripChat.cancelled") : status === "applied" ? (stillApplied ? t("tripChat.applied") : t("tripChat.undone")) : null;
+  return (
+    <div className="bg-white border border-secondary-purple/40 rounded-[16px] px-[16px] py-[14px] flex flex-col gap-[10px]" dir="auto">
+      <p className="font-heading font-semibold text-[13px] text-secondary-purple">{t("tripChat.editTitle")}</p>
+      <ul className="flex flex-col gap-[6px] list-disc ps-[18px] text-[13px] leading-[1.5] text-text-primary marker:text-secondary-purple">
+        {edit.preview.map((item, i) => (
+          <li key={i}>{previewLine(item, language, t)}</li>
+        ))}
+      </ul>
+      {status === "pending" ? (
+        <div className="flex gap-[8px]">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onAct("apply")}
+            className="bg-secondary-purple text-white rounded-[18px] px-[18px] py-[8px] text-[13px] font-semibold disabled:opacity-50"
+          >
+            {t("tripChat.apply")}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onAct("cancel")}
+            className="border border-text-primary/25 text-text-primary rounded-[18px] px-[18px] py-[8px] text-[13px] font-medium disabled:opacity-50"
+          >
+            {t("tripChat.cancel")}
+          </button>
+        </div>
+      ) : (
+        <div className="flex items-center gap-[10px]">
+          <span className="text-[12px] text-text-secondary">{outcome}</span>
+          {status === "applied" && undoable && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onAct("undo")}
+              className="text-[13px] font-semibold text-secondary-purple underline disabled:opacity-50"
+            >
+              {t("tripChat.undo")}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

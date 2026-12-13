@@ -1,5 +1,6 @@
 import { getDurationMinutes } from "./categories";
 import { haversineMeters } from "./geo";
+import { formatClockTime, siteToSlot } from "./slots";
 import type { Site, TripDay, TripSlot } from "./types";
 
 const DAY_START_MINUTES = 9 * 60; // 9:00 AM
@@ -44,14 +45,6 @@ function touringBudgetMinutes(pace: string): number {
   return window * multiplier;
 }
 
-function formatClockTime(totalMinutes: number): string {
-  const clamped = ((totalMinutes % (24 * 60)) + 24 * 60) % (24 * 60);
-  const hour24 = Math.floor(clamped / 60);
-  const minute = clamped % 60;
-  const period = hour24 >= 12 ? "PM" : "AM";
-  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
-  return `${hour12}:${minute.toString().padStart(2, "0")} ${period}`;
-}
 
 /** Pushes a clock cursor forward past the lunch/dinner blocks it would otherwise land inside. */
 function skipMealBlocks(minutes: number): number {
@@ -70,25 +63,6 @@ function centroid(sites: Site[]): { lat: number; lng: number } {
   return { lat, lng };
 }
 
-function siteToSlot(site: Site, time: string): TripSlot {
-  return {
-    time,
-    name: site.name,
-    description: site.description,
-    category: site.category,
-    tags: site.tags || [],
-    lat: site.lat,
-    lng: site.lng,
-    mapUrl: site.map_url || `https://maps.google.com/?q=${encodeURIComponent(site.name)}`,
-    durationMinutes: getDurationMinutes(site),
-    kind: site.kind,
-    // Snapshotted here, not looked up live -- see the note on TripSlot.nameAr in types.ts.
-    nameAr: site.name_ar,
-    descriptionAr: site.description_ar,
-    imageUrl: site.image_url ?? null,
-    placeId: site.google_place_id ?? null,
-  };
-}
 
 /** Picks the site with the most other sites within range — the center of the densest untouched pocket. */
 function densestSeed(pool: Set<Site>): Site | undefined {
