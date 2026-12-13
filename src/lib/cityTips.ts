@@ -25,6 +25,8 @@ async function generateTipCategory(cityName: string, country: string, key: strin
   return [key, value, valueAr];
 }
 
+const MAX_MISSING_TIP_SECTIONS = 2;
+
 /**
  * Cache-first city guide loader, mirroring ensureCitySites: reuse existing Supabase tips for a
  * city if present, otherwise AI-generate a fresh set (one category per parallel call) and persist.
@@ -51,7 +53,12 @@ export async function ensureCityTips(cityId: string, cityName: string): Promise<
   }
   if (Object.keys(tips).length === 0) return null;
 
-  await db("saveCityTips", { cityId, tips }).catch(() => {});
+  // Saved tips are never regenerated, so a guide missing several sections (a rate limit or an
+  // outage mid-city) is shown but not saved, and the next visit tries again.
+  const generated = TIP_CATEGORIES.filter((c) => tips[c.key]).length;
+  if (generated >= TIP_CATEGORIES.length - MAX_MISSING_TIP_SECTIONS) {
+    await db("saveCityTips", { cityId, tips }).catch(() => {});
+  }
   return tips;
 }
 
