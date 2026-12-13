@@ -1,4 +1,4 @@
-import { planAgent } from "./api";
+import { aiTask } from "./api";
 import type { Site } from "./types";
 
 /**
@@ -15,12 +15,9 @@ export async function filterUnsuitableForFamily(familyNotes: string, sites: Site
   const trimmed = familyNotes.trim();
   if (!trimmed || sites.length === 0) return [];
 
-  const system = `You help make sure a family trip's itinerary is age-appropriate. Given a traveller's note about who's joining the trip and a list of candidate places (JSON), respond with ONLY a JSON array of place names from the list that are CLEARLY unsuitable for them -- e.g. adult nightlife venues, bars, extreme or very long physically demanding activities for young children, anything 18+. Only flag places that are obviously unsuitable, not borderline ones -- when in doubt, leave it out of the array. If nothing is unsuitable, respond with an empty array []. No prose.`;
   const candidates = sites.map((s) => ({ name: s.name, category: s.category, description: s.description }));
   try {
-    const text = await planAgent(system, [
-      { role: "user", content: `Traveling with: ${trimmed}\nCandidates: ${JSON.stringify(candidates)}` },
-    ]);
+    const text = await aiTask("familyFilter", { familyNotes: trimmed.slice(0, 1000), candidates });
     const start = text.indexOf("[");
     const end = text.lastIndexOf("]");
     if (start === -1 || end === -1) return [];
@@ -28,5 +25,34 @@ export async function filterUnsuitableForFamily(familyNotes: string, sites: Site
     return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : [];
   } catch {
     return [];
+  }
+}
+
+export type PlaceMatches = { duplicates: string[][]; requested: string[] };
+
+/**
+ * AI backup for placeMatching.ts: same-place duplicates under different names, and the places the
+ * traveller's notes ask for. Best-effort -- any failure just means the free name matching alone
+ * applies. Names not in `sites` are dropped so the model can't add places.
+ */
+export async function matchPlacesWithAi(cityName: string, notes: string, sites: Site[]): Promise<PlaceMatches> {
+  const empty: PlaceMatches = { duplicates: [], requested: [] };
+  if (sites.length < 2) return empty;
+  const known = new Set(sites.map((s) => s.name));
+  const candidates = sites.slice(0, 200).map((s) => ({ name: s.name, category: s.category }));
+  try {
+    const text = await aiTask("matchPlaces", { city: cityName, notes: notes.trim().slice(0, 1000), candidates });
+    const start = text.indexOf("{");
+    const end = text.lastIndexOf("}");
+    if (start === -1 || end === -1) return empty;
+    const parsed = JSON.parse(text.slice(start, end + 1));
+    const names = (v: unknown): string[] =>
+      Array.isArray(v) ? v.filter((n): n is string => typeof n === "string" && known.has(n)) : [];
+    const duplicates = Array.isArray(parsed.duplicates)
+      ? parsed.duplicates.map(names).filter((g: string[]) => g.length >= 2)
+      : [];
+    return { duplicates, requested: names(parsed.requested) };
+  } catch {
+    return empty;
   }
 }

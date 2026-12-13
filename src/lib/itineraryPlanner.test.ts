@@ -71,6 +71,17 @@ describe("splitDaysAcrossLegs", () => {
 });
 
 describe("planItinerary", () => {
+  it("gives a far-off requested place a day of its own even when the city has more must-sees than days", () => {
+    // Trabzon-like: plenty of must-see places in the centre, the requested lake ~80 km away.
+    const centre = makeSites(41.0, 39.72, 8, "trabzon").map((s) => ({ ...s, must_see: true }));
+    const lake: Site = { ...makeSites(40.62, 40.28, 1, "lake")[0], name: "Uzungöl", city_id: "trabzon", duration_minutes: 120 };
+    const withoutRequest = planItinerary([...centre, lake], 2, "Relaxed");
+    expect(withoutRequest.flatMap((d) => d.slots).some((s) => s.name === "Uzungöl")).toBe(false);
+
+    const days = planItinerary([...centre, lake], 2, "Relaxed", new Set(["Uzungöl"]));
+    expect(days[0].slots.some((s) => s.name === "Uzungöl")).toBe(true);
+  });
+
   it("pins the evening-affinity taxonomy against ACTIVITY_TYPES so a rename doesn't silently break scheduling", () => {
     expect(ACTIVITY_TYPES).toContain("Nightlife & Drinks");
     expect(ACTIVITY_TYPES).toContain("Live Entertainment");
@@ -154,5 +165,51 @@ describe("planMultiCityItinerary", () => {
     const ghostDays = result.filter((d) => d.cityId === "ghost-town");
     expect(ghostDays).toHaveLength(2);
     expect(ghostDays.every((d) => d.slots.length === 0)).toBe(true);
+  });
+});
+
+describe("planItinerary day filling", () => {
+  const place = (name: string, lat: number, lng: number, minutes: number, extra: Partial<Site> = {}): Site => ({
+    id: name, city_id: "trabzon", name, category: "Sightseeing", tags: [], description: "", lat, lng, duration_minutes: minutes, ...extra,
+  });
+
+  // Day 3 of a real Trabzon trip (coordinates as generated): pure nearest-first filled the day
+  // with the minor stops next to the seed and Hagia Sophia, 1.2 km away, never made it in.
+  const oldTown = [
+    place("Atatürk Pavilion", 41.0028, 39.7303, 45, { must_see: true }),
+    place("Ayvasıl Church", 41.0054, 39.7267, 30),
+    place("Black Sea Breakfast", 41.0053, 39.7244, 75, { kind: "activity", category: "Food Experience" }),
+    place("Trabzon Covered Bazaar", 41.0053, 39.723, 90, { kind: "activity", category: "Shopping" }),
+    place("Trabzon Castle", 41.0054, 39.723, 45, { must_see: true }),
+    place("Zagnos Valley Mosque", 41.0043, 39.7215, 30),
+    place("Trabzon Museum", 41.0028, 39.7195, 45),
+    place("Tanjant Pastry Shop", 41.0061, 39.7198, 20),
+    place("Kuymak Lokanta", 41.0053, 39.7224, 45, { kind: "activity", category: "Food Experience" }),
+    place("Hagia Sophia of Trabzon", 41.0022, 39.7178, 60, { must_see: true }),
+  ];
+
+  it("fits every must-see within walking range before filler stops", () => {
+    const [day] = planItinerary(oldTown, 1, "Relaxed");
+    const names = day.slots.map((s) => s.name);
+    expect(names).toEqual(expect.arrayContaining(["Atatürk Pavilion", "Trabzon Castle", "Hagia Sophia of Trabzon"]));
+  });
+
+  it("puts must-see landmarks ahead of must-do activities", () => {
+    const foodHeavy = [
+      ...oldTown.map((s) => (s.kind === "activity" ? { ...s, must_see: true } : s)),
+      place("Köfte House", 41.0027, 39.7168, 60, { kind: "activity", category: "Food Experience", must_see: true }),
+    ];
+    const [day] = planItinerary(foodHeavy, 1, "Relaxed");
+    expect(day.slots.map((s) => s.name)).toContain("Hagia Sophia of Trabzon");
+  });
+
+  it("keeps filling with shorter stops when the next best one is too long for the time left", () => {
+    const sites = [
+      place("Seed", 41, 39.7, 240, { must_see: true }),
+      place("Long must-see", 41.001, 39.7, 180, { must_see: true }),
+      place("Short stop", 41.002, 39.7, 30),
+    ];
+    const [day] = planItinerary(sites, 1, "Relaxed");
+    expect(day.slots.map((s) => s.name)).toEqual(["Seed", "Short stop"]);
   });
 });

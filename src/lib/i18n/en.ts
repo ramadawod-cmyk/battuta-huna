@@ -77,6 +77,8 @@ const en = {
   "plan.pickMyselfEcho": "I'll pick the places myself.",
   "plan.buildForMeEcho": "Build it for me — I'll fine-tune it after.",
   "plan.errGeneric": "Something went wrong. Please try again.",
+  "plan.errAiRateLimited": "You've been planning a lot! Please take a short break and try again in a little while.",
+  "plan.errAiBusy": "Battuta is very busy right now. Please try again in a minute.",
   "plan.errBuildGeneric": "Something went wrong building your trip.",
   "plan.errNoPlacesFit": "Couldn't build the itinerary — try again.",
   "plan.errSaveTrip": "Couldn't save the trip.",
