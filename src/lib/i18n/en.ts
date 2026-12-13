@@ -206,6 +206,7 @@ const en = {
 
   "tripMap.noLocatedStops": "No located stops for this day.",
   "tripMap.mapUnavailable": "Map isn't available right now.",
+  "tripMap.openInGoogleMaps": "Open in Google Maps",
 
   "sharedTrip.unavailableTitle": "This trip isn't available.",
   "sharedTrip.unavailableBody": "It may have been unshared, or the link is incorrect.",

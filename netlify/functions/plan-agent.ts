@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
+import { isAllowedOrigin } from "./_shared/origins";
 import { AI_TASKS, TaskInputError, costUsd, isAiTaskName, type TaskSpec, type TokenUsage } from "../../src/lib/ai/tasks";
 
 /*
@@ -21,7 +22,6 @@ type NetlifyEvent = {
 
 type NetlifyResponse = { statusCode: number; headers: Record<string, string>; body: string };
 
-const DEFAULT_ORIGINS = ["https://battutahuna.com", "https://www.battutahuna.com", "https://staging.battutahuna.com"];
 const MAX_BODY_BYTES = 200 * 1024;
 
 // Calls per rolling window. One cold city costs ~30 calls (12 POI batches, 8 activity types, 8 tip
@@ -44,21 +44,6 @@ function json(statusCode: number, body: unknown, origin?: string): NetlifyRespon
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (origin) headers["Access-Control-Allow-Origin"] = origin;
   return { statusCode, headers, body: JSON.stringify(body) };
-}
-
-function isAllowedOrigin(origin: string): boolean {
-  if (!origin) return false;
-  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
-  const allowed = new Set(DEFAULT_ORIGINS);
-  // Netlify sets these to this deploy's own URLs (production, branch deploy, deploy preview).
-  for (const key of ["URL", "DEPLOY_PRIME_URL", "DEPLOY_URL"]) {
-    const value = process.env[key];
-    if (value) allowed.add(value.replace(/\/$/, ""));
-  }
-  for (const o of (process.env.ALLOWED_ORIGINS || "").split(",")) {
-    if (o.trim()) allowed.add(o.trim().replace(/\/$/, ""));
-  }
-  return allowed.has(origin);
 }
 
 function header(event: NetlifyEvent, name: string): string {

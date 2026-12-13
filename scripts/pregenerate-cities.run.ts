@@ -10,6 +10,7 @@
  *   $env:PREGEN_TARGET = "staging"        # or "production"
  *   $env:PREGEN_ONLY = "Riyadh,Jeddah"    # optional: only these cities
  *   $env:PREGEN_DRY_RUN = "1"             # optional: list what would run, make no calls
+ *   $env:PREGEN_ALLOW_AI_PINS = "1"       # optional: run even without Google place lookup
  *   npx vitest run --config scripts/pregenerate.config.ts
  *
  * Rate limits (plan-agent: 150 calls/hour and 400/day per device, 1,000/day per IP by default)
@@ -120,6 +121,17 @@ it("pre-generates the launch cities", async () => {
   const { ensureCityHeroImage } = await import("../src/lib/cityHero");
 
   console.log(`Target ${target} (${base}), ${cities.length} cities, device ${deviceId}`);
+
+  // Places must get Google's pins, not the AI's: an empty lookup is refused with 400 when the
+  // lookup is configured, 503 when GOOGLE_PLACES_KEY isn't set on the target site.
+  if (!process.env.PREGEN_DRY_RUN && !process.env.PREGEN_ALLOW_AI_PINS) {
+    const probe = await fetch("/.netlify/functions/places-lookup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ city: "Probe", places: [] }),
+    });
+    expect(probe.status, "Google place lookup must be configured on the target (or set PREGEN_ALLOW_AI_PINS)").toBe(400);
+  }
   if (process.env.PREGEN_DRY_RUN) {
     for (const c of cities) console.log(`would generate ${c.name} (${slugify(c.name)}), ${c.country}`);
     return;
