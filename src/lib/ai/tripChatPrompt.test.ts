@@ -45,6 +45,17 @@ describe("buildTripChatSystem", () => {
     expect(system).toContain("not travel");
     expect(system).toContain("Never claim the plan has been changed");
     expect(system).not.toContain("Budget:");
+    expect(system).toContain("same language as the traveller's latest message");
+    expect(system).toContain("If it is unclear, use English");
+  });
+
+  it("falls back to Arabic for an Arabic app", () => {
+    const system = buildTripChatSystem(
+      { city: "Dubai", dates: null, duration: null, group_type: null, pace: null, budget: null, traveler_notes: null, days },
+      new Date(),
+      "ar",
+    );
+    expect(system).toContain("If it is unclear, use Arabic");
   });
 });
 
