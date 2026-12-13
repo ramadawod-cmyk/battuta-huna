@@ -7,7 +7,7 @@ import Button from "../components/Button";
 import BrandMark from "../components/BrandMark";
 import PlanDatePicker from "../components/PlanDatePicker";
 import PlanSuggestionsPanel from "../components/PlanSuggestionsPanel";
-import { planAgent, db } from "../lib/api";
+import { AiTaskError, aiTask, db } from "../lib/api";
 import { ensureCitySites } from "../lib/sites";
 import { activityToCandidate, ensureCityActivities } from "../lib/activities";
 import { categoryOrActivityLabelKey } from "../lib/categories";
@@ -22,11 +22,9 @@ import { useWikiThumbnail } from "../lib/useWikiThumbnail";
 import { track } from "../lib/analytics";
 import { useTrackScreen } from "../lib/useTrackScreen";
 import {
-  buildGatherSystemPrompt,
   parsePartial,
   type PlanPartial,
   type PlanLeg,
-  buildDayLabelsSystemPrompt,
   parseDayLabels,
   type ItineraryResult,
   GROUP_TYPES,
@@ -360,10 +358,10 @@ export default function Plan() {
     setError(null);
     setPhase("chat");
     try {
-      const reply = await planAgent(
-        buildGatherSystemPrompt(new Date(), language),
-        nextMessages.map(({ role, content }) => ({ role, content })),
-      );
+      const reply = await aiTask("gather", {
+        language,
+        messages: nextMessages.map(({ role, content }) => ({ role, content })),
+      });
       const { partial: parsed, cleanText } = parsePartial(reply);
       setMessages([...nextMessages, { role: "assistant", content: cleanText || reply, time: nowLabel() }]);
       if (parsed) {
@@ -386,9 +384,16 @@ export default function Plan() {
         askStep("dates", t("plan.q.dates"));
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : t("plan.errGeneric");
+      const message =
+        err instanceof AiTaskError && err.code === "rate_limited"
+          ? t("plan.errAiRateLimited")
+          : err instanceof AiTaskError && err.code === "ai_busy"
+            ? t("plan.errAiBusy")
+            : err instanceof Error
+              ? err.message
+              : t("plan.errGeneric");
       setError(message);
-      track("Plan AI Failed", { reason: message });
+      track("Plan AI Failed", { reason: err instanceof AiTaskError && err.code ? err.code : message });
     } finally {
       setSending(false);
     }
@@ -597,10 +602,11 @@ export default function Plan() {
       }
 
       try {
-        const labelText = await planAgent(
-          buildDayLabelsSystemPrompt(legsLabel(partial.legs), days, followupNotes || undefined),
-          [{ role: "user", content: "Write the day titles now." }],
-        );
+        const labelText = await aiTask("dayTitles", {
+          destination: legsLabel(partial.legs).slice(0, 300),
+          notes: followupNotes.slice(0, 1000),
+          days: days.map((d) => ({ day: d.day, city: d.city, stops: d.slots.map((s) => s.name) })),
+        });
         const labels = parseDayLabels(labelText);
         if (labels && labels.length === days.length) {
           days.forEach((day, i) => {

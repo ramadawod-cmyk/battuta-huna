@@ -5,8 +5,7 @@ import SiteDetailModal from "../components/SiteDetailModal";
 import SwapPanel from "../components/SwapPanel";
 import TripDayMap from "../components/TripDayMap";
 import { TripGuide, TripItinerary } from "../components/TripContent";
-import { db, planAgent } from "../lib/api";
-import { ARABIC_VOICE_GUIDANCE } from "../lib/arabicVoice";
+import { aiTask, db } from "../lib/api";
 import { useAuth } from "../lib/AuthContext";
 import { useTranslation } from "../lib/LanguageContext";
 import { BUDGET_LABEL_KEYS, GROUP_LABEL_KEYS, PACE_LABEL_KEYS } from "../lib/planFlow";
@@ -99,17 +98,17 @@ export default function TripDetail() {
   useEffect(() => {
     if (!trip || trip.weather_tip || generatingWeatherTip) return;
     setGeneratingWeatherTip(true);
-    const system = `You are a travel assistant for Battuta. Write a short, practical weather and packing tip (2-3 sentences) for the trip described below, in both English and Arabic. No markdown, no bullet points, no em dashes. ${ARABIC_VOICE_GUIDANCE} Respond with ONLY a JSON object, no prose, no markdown fences: {"tip": string, "tipAr": string}.`;
-    const context = [
-      `Destination(s): ${destinationsLabel(trip)}`,
-      trip.dates ? `Travel dates: ${trip.dates}` : null,
-      trip.duration ? `Duration: ${trip.duration} days` : null,
-      trip.budget ? `Budget: ${trip.budget}` : null,
-      trip.traveler_notes ? `Traveler notes: ${trip.traveler_notes}` : null,
-    ]
-      .filter(Boolean)
-      .join("\n");
-    planAgent(system, [{ role: "user", content: context }])
+    aiTask(
+      "weatherTip",
+      {
+        destinations: destinationsLabel(trip).slice(0, 300),
+        dates: trip.dates?.slice(0, 100) || null,
+        duration: trip.duration ? Math.min(Math.max(Math.round(trip.duration), 1), 60) : null,
+        budget: trip.budget?.slice(0, 50) || null,
+        notes: trip.traveler_notes?.slice(0, 1000) || null,
+      },
+      { tripId: trip.id },
+    )
       .then(async (text) => {
         const start = text.indexOf("{");
         const end = text.lastIndexOf("}");

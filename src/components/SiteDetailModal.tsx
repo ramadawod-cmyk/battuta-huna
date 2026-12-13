@@ -2,9 +2,8 @@ import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
 import Button from "./Button";
 import ImagePlaceholder from "./ImagePlaceholder";
-import { db, planAgent, type WikiImage, wikiImagesBySearch } from "../lib/api";
+import { aiTask, db, type WikiImage, wikiImagesBySearch } from "../lib/api";
 import { activityToCandidate } from "../lib/activities";
-import { ARABIC_VOICE_GUIDANCE } from "../lib/arabicVoice";
 import { categoryOrActivityLabelKey, normalizeCategory } from "../lib/categories";
 import { slugify } from "../lib/geo";
 import { buildViatorSearchUrl } from "../lib/viator";
@@ -119,10 +118,7 @@ export default function SiteDetailModal({ siteName, cityId, cityName, source, fa
     setGeneratingDescription(true);
 
     if (!site.long_description) {
-      const system = `You write warm, editorial 3-4 sentence descriptions of cultural sites for travellers, for the Battuta app, in both English and Arabic. No markdown, no bullet points, no em dashes. ${ARABIC_VOICE_GUIDANCE} Respond with ONLY a JSON object, no prose, no markdown fences: {"description": string, "descriptionAr": string}.`;
-      planAgent(system, [
-        { role: "user", content: `Write a description of ${site.name} in ${cityName}. Context: ${site.description}` },
-      ])
+      aiTask("siteDescription", { siteName: site.name, city: cityName, context: (site.description ?? "").slice(0, 1000) })
         .then(async (text) => {
           const parsed = extractJsonObject(text);
           const cleaned = typeof parsed?.description === "string" ? parsed.description.trim() : "";
@@ -143,10 +139,7 @@ export default function SiteDetailModal({ siteName, cityId, cityName, source, fa
         })
         .finally(() => setGeneratingDescription(false));
     } else {
-      const system = `You are a professional Arabic translator for Battuta, a cultural-discovery app. ${ARABIC_VOICE_GUIDANCE} Respond with ONLY a JSON object, no prose, no markdown fences: {"descriptionAr": string}.`;
-      planAgent(system, [
-        { role: "user", content: `Translate this description of ${site.name} in ${cityName}: ${site.long_description}` },
-      ])
+      aiTask("translateDescription", { siteName: site.name, city: cityName, text: site.long_description.slice(0, 4000) })
         .then(async (text) => {
           const parsed = extractJsonObject(text);
           const cleanedAr = typeof parsed?.descriptionAr === "string" ? parsed.descriptionAr.trim() : null;

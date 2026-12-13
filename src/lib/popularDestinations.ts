@@ -1,7 +1,5 @@
-import { planAgent, db } from "./api";
-import { ARABIC_VOICE_GUIDANCE } from "./arabicVoice";
+import { aiTask, db } from "./api";
 import { slugify } from "./geo";
-import { SUGGESTION_TAGS } from "./suggestionTags";
 
 export type PopularDestination = {
   city: string;
@@ -39,19 +37,7 @@ export async function ensurePopularDestinations(
     return cached.destinations.filter(isValidDestination);
   }
 
-  const system =
-    "You are a travel assistant for Battuta. Given a traveller's home city, suggest the 3 most " +
-    "popular, appealing travel destinations for someone leaving from there, considering realistic " +
-    "flight access. For each, give the city name, country name, a short one-line reason (under " +
-    "15 words), in both English and Arabic, and 1-2 tags describing the destination. Tags MUST be " +
-    `exactly from this list, verbatim, no variations: ${SUGGESTION_TAGS.map((t) => `"${t}"`).join(", ")}. ` +
-    ARABIC_VOICE_GUIDANCE +
-    ' Respond with ONLY a JSON array, no prose, no markdown fences: [{"city": string, "cityAr": ' +
-    'string, "country": string, "countryAr": string, "reason": string, "reasonAr": string, "tags": string[1-2]}].';
-
-  const text = await planAgent(system, [
-    { role: "user", content: `Traveller is based in ${originCityName}, ${originCountryName}.` },
-  ]);
+  const text = await aiTask("popularDestinations", { originCity: originCityName, originCountry: originCountryName });
 
   const start = text.indexOf("[");
   const end = text.lastIndexOf("]");
