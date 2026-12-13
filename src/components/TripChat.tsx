@@ -66,7 +66,7 @@ export default function TripChat({ tripId, onClose }: { tripId: string; onClose:
     setError(null);
     track("Trip Chat Message Sent", { trip_id: tripId, length: text.length, from_suggestion: raw !== input });
     try {
-      const res = await tripChat("send", tripId, text);
+      const res = await tripChat("send", tripId, { text, language: language === "ar" ? "ar" : "en" });
       setMessages((prev) => [...prev, ...res.messages]);
     } catch (err) {
       setInput(text);
@@ -134,7 +134,7 @@ export default function TripChat({ tripId, onClose }: { tripId: string; onClose:
           m.role === "assistant" ? (
             <BotRow key={m.id}>
               <div className="flex flex-col gap-[4px] max-w-[85%]">
-                <div className="rounded-[20px] rounded-es-[6px] px-[18px] py-[12px] text-[14px] leading-[1.55] bg-surface-lavender text-text-primary whitespace-pre-line">
+                <div className="rounded-[20px] rounded-es-[6px] px-[18px] py-[12px] text-[14px] leading-[1.55] bg-surface-lavender text-text-primary whitespace-pre-line" dir="auto">
                   {m.content}
                 </div>
                 <span className="text-[11px] text-text-secondary ps-[4px]">{time(m.created_at)}</span>
@@ -142,7 +142,7 @@ export default function TripChat({ tripId, onClose }: { tripId: string; onClose:
             </BotRow>
           ) : (
             <div key={m.id} className="self-end flex flex-col items-end gap-[4px] max-w-[85%]">
-              <div className="rounded-[20px] rounded-ee-[6px] px-[18px] py-[12px] text-[14px] leading-[1.55] bg-secondary-purple text-white whitespace-pre-line">
+              <div className="rounded-[20px] rounded-ee-[6px] px-[18px] py-[12px] text-[14px] leading-[1.55] bg-secondary-purple text-white whitespace-pre-line" dir="auto">
                 {m.content}
               </div>
               <span className="text-[11px] text-text-secondary pe-[4px]">{time(m.created_at)}</span>
@@ -152,7 +152,7 @@ export default function TripChat({ tripId, onClose }: { tripId: string; onClose:
 
         {sending && (
           <>
-            <div className="self-end max-w-[85%] rounded-[20px] rounded-ee-[6px] px-[18px] py-[12px] text-[14px] leading-[1.55] bg-secondary-purple text-white whitespace-pre-line">
+            <div className="self-end max-w-[85%] rounded-[20px] rounded-ee-[6px] px-[18px] py-[12px] text-[14px] leading-[1.55] bg-secondary-purple text-white whitespace-pre-line" dir="auto">
               {sending}
             </div>
             <BotRow>
@@ -186,6 +186,7 @@ export default function TripChat({ tripId, onClose }: { tripId: string; onClose:
             }
           }}
           rows={1}
+          dir="auto"
           maxLength={2000}
           placeholder={t("tripChat.placeholder")}
           className="flex-1 min-h-[46px] max-h-[140px] resize-none rounded-[20px] border-[1.5px] border-secondary-purple px-[16px] py-[11px] text-[15px] text-text-primary placeholder:text-text-secondary outline-none"

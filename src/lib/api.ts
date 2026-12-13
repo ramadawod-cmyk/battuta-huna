@@ -127,10 +127,10 @@ export class TripChatError extends Error {
 export async function tripChat(
   action: "history" | "send",
   tripId: string,
-  text?: string,
+  extra: { text?: string; language?: "en" | "ar" } = {},
 ): Promise<{ messages: TripChatMessage[] }> {
   try {
-    return await signedInPost("/.netlify/functions/trip-chat", { action, tripId, text });
+    return await signedInPost("/.netlify/functions/trip-chat", { action, tripId, ...extra });
   } catch (err) {
     if (err instanceof HttpError) throw new TripChatError(err.message, err.status, err.code);
     throw err;

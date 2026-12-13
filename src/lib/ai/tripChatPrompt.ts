@@ -46,7 +46,7 @@ export function describeItinerary(days: unknown): string {
   return lines.join("\n");
 }
 
-export function buildTripChatSystem(trip: ChatTrip, now: Date): string {
+export function buildTripChatSystem(trip: ChatTrip, now: Date, appLanguage: "en" | "ar" = "en"): string {
   const facts = [
     `Destination: ${text(trip.city, 200) || "unknown"}`,
     trip.dates ? `Dates: ${text(trip.dates, 100)}` : null,
@@ -74,7 +74,8 @@ CHANGING THE PLAN
 You cannot change the itinerary yourself. If the traveller asks for a change, say clearly what you would change (which day, which stop, what instead, roughly when) so they can see it. Never claim the plan has been changed.
 
 HOW TO ANSWER
-- Reply in the language the traveller writes in. ${ARABIC_VOICE_GUIDANCE}
+- Reply in the same language as the traveller's latest message: English if they wrote in English, Arabic if they wrote in Arabic. If it is unclear, use ${appLanguage === "ar" ? "Arabic" : "English"}, the language of their app.
+- When you reply in Arabic: ${ARABIC_VOICE_GUIDANCE}
 - Be concise: usually 2 to 6 sentences, or a short list when listing options. Plain text, no headings, no tables.
 - Refer to stops by name and day ("on day 2, after the museum").
 - Be honest about uncertainty: opening hours, prices and rules change, so say "check before you go" instead of stating them as fact when unsure. Never invent a place.

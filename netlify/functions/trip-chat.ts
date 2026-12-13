@@ -27,7 +27,8 @@ import {
  * every other AI call, ready for the per-trip allowance in M4.
  *
  *   { action: "history", tripId }         -> { messages }
- *   { action: "send", tripId, text }      -> { messages: [traveller's message, Battuta's reply] }
+ *   { action: "send", tripId, text, language } -> { messages: [traveller's message, Battuta's reply] }
+ *   (language: the app's language, "en" or "ar", used only when the message's own language is unclear)
  */
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -64,7 +65,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
   if ((event.body || "").length > MAX_BODY_BYTES) return json(413, { error: "Request too large" }, origin);
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" }, origin);
 
-  let body: { action?: unknown; tripId?: unknown; text?: unknown };
+  let body: { action?: unknown; tripId?: unknown; text?: unknown; language?: unknown };
   try {
     body = JSON.parse(event.body || "");
   } catch {
@@ -112,7 +113,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         max_tokens: MAX_TOKENS,
         // The system prompt holds the whole itinerary and stays the same for every turn of a
         // conversation until the trip changes, so later turns read it from cache.
-        system: [{ type: "text", text: buildTripChatSystem(trip, new Date()), cache_control: { type: "ephemeral" } }],
+        system: [{ type: "text", text: buildTripChatSystem(trip, new Date(), body.language === "ar" ? "ar" : "en"), cache_control: { type: "ephemeral" } }],
         messages: buildTripChatMessages(history, text),
       });
       const usage = message.usage as TokenUsage;
