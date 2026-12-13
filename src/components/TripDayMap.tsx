@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DetailedHTMLProps, type HTMLAttributes } from "react";
+import { Component, useEffect, useRef, useState, type DetailedHTMLProps, type HTMLAttributes, type ReactNode } from "react";
 import {
   APIProvider,
   Map as GoogleMap,
@@ -30,9 +30,13 @@ declare module "react" {
 /** One stop's pin: Google Maps' own red pin, carrying the stop's number so the day's order shows. */
 function MapPin({ index, selected }: { index: number; selected: boolean }) {
   return (
-    <Pin background="#EA4335" borderColor="#B31412" glyphColor="#ffffff" scale={selected ? 1.35 : 1.1}>
-      <span style={{ color: "white", fontWeight: 700, fontSize: 13, lineHeight: 1 }}>{index + 1}</span>
-    </Pin>
+    <Pin
+      background="#EA4335"
+      borderColor="#B31412"
+      glyphColor="#ffffff"
+      glyphText={String(index + 1)}
+      scale={selected ? 1.35 : 1.1}
+    />
   );
 }
 
@@ -69,6 +73,23 @@ function MapCamera({ slots, selectedSlot }: { slots: TripSlot[]; selectedSlot: T
 }
 
 /**
+ * Anything the Google card throws while rendering (a rejected property, say) shows our own card
+ * instead of unmounting the whole trip page.
+ */
+class PlaceCardBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    console.warn("[TripDayMap] Google place card failed", error);
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+/**
  * Google's own compact place card (photo, rating, type, opening status) for a stop that has a
  * Google place ID, from the Places UI Kit -- billed per card shown (Essentials: 10,000 free a
  * month). If the key can't use the UI Kit, the element fires gmp-error and the stop falls back to
@@ -89,9 +110,9 @@ function GooglePlaceCard({ placeId, mapUrl, onError }: { placeId: string; mapUrl
   if (!places) return null;
   return (
     <div style={{ width: 260 }}>
+      {/* Vertical is the default orientation; the element rejects "vertical" as a value. */}
       <gmp-place-details-compact
         ref={ref}
-        orientation="vertical"
         style={{ width: "100%", padding: 0, margin: 0, border: "none", backgroundColor: "transparent", colorScheme: "light" }}
       >
         <gmp-place-details-place-request place={placeId}></gmp-place-details-place-request>
@@ -133,6 +154,16 @@ function TripMapMarker({
   const liveImageUrl = useWikiThumbnail(slot.imageUrl ? null : slot.name);
   const imageUrl = slot.imageUrl || liveImageUrl;
   const name = language === "ar" && slot.nameAr ? slot.nameAr : slot.name;
+  const ownCard = (
+    <div className="flex items-center gap-[10px] p-[2px]">
+      <div className="bg-surface-lavender rounded-[10px] size-[48px] shrink-0 overflow-hidden">
+        {imageUrl ? <img src={imageUrl} alt="" className="size-full object-cover" /> : <ImagePlaceholder />}
+      </div>
+      <p className="font-heading font-semibold text-[13px] text-text-primary max-w-[140px] leading-tight">
+        {name}
+      </p>
+    </div>
+  );
 
   return (
     <>
@@ -147,16 +178,11 @@ function TripMapMarker({
       {selected && marker && (
         <InfoWindow anchor={marker} onClose={() => onSelect(null)}>
           {slot.placeId && !cardFailed ? (
-            <GooglePlaceCard placeId={slot.placeId} mapUrl={slot.mapUrl} onError={() => setCardFailed(true)} />
+            <PlaceCardBoundary fallback={ownCard}>
+              <GooglePlaceCard placeId={slot.placeId} mapUrl={slot.mapUrl} onError={() => setCardFailed(true)} />
+            </PlaceCardBoundary>
           ) : (
-          <div className="flex items-center gap-[10px] p-[2px]">
-            <div className="bg-surface-lavender rounded-[10px] size-[48px] shrink-0 overflow-hidden">
-              {imageUrl ? <img src={imageUrl} alt="" className="size-full object-cover" /> : <ImagePlaceholder />}
-            </div>
-            <p className="font-heading font-semibold text-[13px] text-text-primary max-w-[140px] leading-tight">
-              {name}
-            </p>
-          </div>
+            ownCard
           )}
         </InfoWindow>
       )}
