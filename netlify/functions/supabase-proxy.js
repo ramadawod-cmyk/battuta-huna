@@ -254,6 +254,25 @@ exports.handler = async function(event) {
       return { statusCode: 200, headers, body: JSON.stringify(res.body) };
     }
 
+    // ── CITY GENERATION MARKERS ──────────────────────
+    // When a city's places/activities were AI-generated. A city is generated once, even if that
+    // pass came back short of the target count; without the marker every later trip re-ran the full
+    // generation (about $0.14 a time on a short city). Returns nulls, not an error, if the columns
+    // don't exist yet, so this can deploy before its migration.
+    if (action === 'getCityGeneration') {
+      const { cityId } = data;
+      const res = await request('GET', `/rest/v1/cities?id=eq.${enc(cityId)}&select=sites_generated_at,activities_generated_at`);
+      const row = Array.isArray(res.body) ? res.body[0] : null;
+      return { statusCode: 200, headers, body: JSON.stringify(row || null) };
+    }
+
+    if (action === 'markCityGenerated') {
+      const { cityId, kind } = data;
+      const column = kind === 'activities' ? 'activities_generated_at' : 'sites_generated_at';
+      const res = await request('PATCH', `/rest/v1/cities?id=eq.${enc(cityId)}`, { [column]: new Date().toISOString() });
+      return { statusCode: res.status < 300 ? 200 : 500, headers, body: JSON.stringify({ ok: res.status < 300 }) };
+    }
+
     // ── UPSERT SITE (AI generated) ───────────────────
     if (action === 'upsertSite') {
       const site = data.site;
