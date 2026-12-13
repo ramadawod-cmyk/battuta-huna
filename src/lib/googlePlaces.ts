@@ -38,7 +38,7 @@ export type Locatable = {
   google_location_at?: string | null;
 };
 
-type BatchResult = (LookupResult | { error: true })[] | null;
+export type BatchResult = (LookupResult | { error: true })[] | null;
 
 async function lookUpBatch(rows: Locatable[], city: string, country: string): Promise<BatchResult> {
   try {
@@ -59,11 +59,51 @@ export function googleMapsUrl(name: string, placeId: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}&query_place_id=${encodeURIComponent(placeId)}`;
 }
 
+/** What a lookup said about one row. */
+export type LookupOutcome<T> =
+  | { kind: "located"; row: T } // row with Google's coordinates, place ID and map link applied
+  | { kind: "not_found" | "closed" | "doubtful" | "failed" | "duplicate"; row: T };
+
 /**
- * Applies lookup results to rows: located rows get Google's coordinates, place ID and map link;
- * rows Google doesn't know or reports closed are dropped; rows whose lookup failed, or whose match
- * looks like a namesake (far from the AI's pin, or a tour agency), are kept as they were. Two rows that turn out to be the same Google place, or a place the city already has
- * (`knownPlaceIds`), keep only the first. Exported for tests.
+ * Sorts rows by what their lookup said: located (Google's coordinates, place ID and map link
+ * applied), not_found, closed, doubtful (the match looks like a namesake: far from the AI's pin,
+ * or a tour agency), failed (no answer), or duplicate (the same Google place as an earlier row or
+ * as one in `knownPlaceIds`).
+ */
+export function classifyLookups<T extends Locatable>(
+  rows: T[],
+  results: BatchResult[],
+  knownPlaceIds: Set<string>,
+  now = new Date(),
+): LookupOutcome<T>[] {
+  const seen = new Set(knownPlaceIds);
+  return rows.map((row, i): LookupOutcome<T> => {
+    const batch = results[Math.floor(i / BATCH_SIZE)];
+    const result = batch ? batch[i % BATCH_SIZE] : undefined;
+    if (result === undefined || (result && "error" in result)) return { kind: "failed", row };
+    if (result === null) return { kind: "not_found", row };
+    if (result.closed) return { kind: "closed", row };
+    if (!believable(row, result)) return { kind: "doubtful", row };
+    if (seen.has(result.placeId)) return { kind: "duplicate", row };
+    seen.add(result.placeId);
+    return {
+      kind: "located",
+      row: {
+        ...row,
+        lat: result.lat,
+        lng: result.lng,
+        map_url: googleMapsUrl(row.name, result.placeId),
+        google_place_id: result.placeId,
+        google_location_at: now.toISOString(),
+      },
+    };
+  });
+}
+
+/**
+ * Applies lookup results to newly generated rows: located rows get Google's location; rows Google
+ * doesn't know, reports closed, or finds again as a duplicate are dropped; rows whose lookup
+ * failed or looks like a namesake are kept with the AI's version. Exported for tests.
  */
 export function applyLookups<T extends Locatable>(
   rows: T[],
@@ -71,33 +111,21 @@ export function applyLookups<T extends Locatable>(
   knownPlaceIds: Set<string>,
   now = new Date(),
 ): T[] {
-  const seen = new Set(knownPlaceIds);
-  const kept: T[] = [];
-  rows.forEach((row, i) => {
-    const batch = results[Math.floor(i / BATCH_SIZE)];
-    const result = batch ? batch[i % BATCH_SIZE] : undefined;
-    // No answer at all (lookup unavailable, or this one place errored), or an answer that looks
-    // like a different place with the same name: keep the AI's version.
-    if (result === undefined || (result && "error" in result) || (result && !result.closed && !believable(row, result))) {
-      kept.push({ ...row, google_place_id: null, google_location_at: null });
-      return;
-    }
-    if (result === null || result.closed) return;
-    if (seen.has(result.placeId)) return;
-    seen.add(result.placeId);
-    kept.push({
-      ...row,
-      lat: result.lat,
-      lng: result.lng,
-      map_url: googleMapsUrl(row.name, result.placeId),
-      google_place_id: result.placeId,
-      google_location_at: now.toISOString(),
-    });
+  return classifyLookups(rows, results, knownPlaceIds, now).flatMap((o) => {
+    if (o.kind === "located") return [o.row];
+    if (o.kind === "failed" || o.kind === "doubtful") return [{ ...o.row, google_place_id: null, google_location_at: null }];
+    return [];
   });
-  return kept;
 }
 
-/** Looks rows up on Google, in batches, and returns them with Google's locations applied. */
+/** Looks rows up on Google through the places-lookup function, in batches of 25. */
+export async function lookUpOnGoogle(rows: Locatable[], city: string, country: string): Promise<BatchResult[]> {
+  const batches: Locatable[][] = [];
+  for (let i = 0; i < rows.length; i += BATCH_SIZE) batches.push(rows.slice(i, i + BATCH_SIZE));
+  return Promise.all(batches.map((batch) => lookUpBatch(batch, city, country)));
+}
+
+/** Looks rows up on Google and returns them with Google's locations applied (see applyLookups). */
 export async function locateWithGoogle<T extends Locatable>(
   rows: T[],
   city: string,
@@ -105,9 +133,7 @@ export async function locateWithGoogle<T extends Locatable>(
   existing: Locatable[] = [],
 ): Promise<T[]> {
   if (rows.length === 0) return rows;
-  const batches: T[][] = [];
-  for (let i = 0; i < rows.length; i += BATCH_SIZE) batches.push(rows.slice(i, i + BATCH_SIZE));
-  const results = await Promise.all(batches.map((batch) => lookUpBatch(batch, city, country)));
+  const results = await lookUpOnGoogle(rows, city, country);
   const known = new Set(existing.map((e) => e.google_place_id).filter((id): id is string => !!id));
   return applyLookups(rows, results, known);
 }
