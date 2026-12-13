@@ -31,12 +31,6 @@ applied, so it won't match the file name; the name does.
 `20261201000000_baseline.sql` is the schema from before migrations were kept here. It is only for
 building a fresh database; both existing databases already have it.
 
-## Known difference
-
-Staging has a unique constraint `sites_name_city_unique (name, city_id)` that production doesn't.
-Production has 18 duplicate name-and-city pairs, so adding it there needs a clean-up first. Nothing
-in the app depends on it.
-
 ## Rollbacks
 
 `rollbacks/` holds emergency undo scripts for the 11 Dec 2026 security lockdown. Running one makes
