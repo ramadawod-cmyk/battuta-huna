@@ -1,0 +1,98 @@
+import { ARABIC_VOICE_GUIDANCE } from "../arabicVoice";
+import type { AiMessage } from "./tasks";
+
+/*
+ * The trip chat (M2): once a trip is built, the traveller keeps talking to Battuta about it.
+ * The prompt is built on the server (netlify/functions/trip-chat.ts) from the trip as stored in the
+ * database -- never from trip data the browser sends -- plus the saved conversation.
+ */
+
+export const TRIP_CHAT_MAX_MESSAGE_CHARS = 2000;
+/** How many earlier messages go to Claude with each new one. Older ones stay saved and visible. */
+export const TRIP_CHAT_HISTORY_LIMIT = 20;
+
+export type ChatTrip = {
+  city: string | null;
+  dates: string | null;
+  duration: number | null;
+  group_type: string | null;
+  pace: string | null;
+  budget: string | null;
+  traveler_notes: string | null;
+  days: unknown;
+};
+
+type SlotLike = { time?: unknown; name?: unknown; category?: unknown; durationMinutes?: unknown; _removed?: unknown };
+type DayLike = { day?: unknown; label?: unknown; city?: unknown; slots?: unknown };
+
+const text = (v: unknown, max = 120): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+
+/** The itinerary as compact plain text: one line per stop. */
+export function describeItinerary(days: unknown): string {
+  if (!Array.isArray(days) || days.length === 0) return "(no days planned yet)";
+  const lines: string[] = [];
+  for (const d of days.slice(0, 60) as DayLike[]) {
+    const city = text(d.city);
+    const label = text(d.label);
+    lines.push(`Day ${typeof d.day === "number" ? d.day : "?"}${city ? ` (${city})` : ""}${label ? ` - ${label}` : ""}`);
+    const slots = Array.isArray(d.slots) ? (d.slots as SlotLike[]).filter((s) => !s._removed) : [];
+    if (slots.length === 0) lines.push("  (free day)");
+    for (const s of slots.slice(0, 20)) {
+      const minutes = typeof s.durationMinutes === "number" ? `, about ${Math.round(s.durationMinutes)} min` : "";
+      const category = text(s.category, 40);
+      lines.push(`  ${text(s.time, 20) || "--"}  ${text(s.name) || "(unnamed)"}${category ? ` [${category}]` : ""}${minutes}`);
+    }
+  }
+  return lines.join("\n");
+}
+
+export function buildTripChatSystem(trip: ChatTrip, now: Date): string {
+  const facts = [
+    `Destination: ${text(trip.city, 200) || "unknown"}`,
+    trip.dates ? `Dates: ${text(trip.dates, 100)}` : null,
+    trip.duration ? `Length: ${trip.duration} days` : null,
+    trip.group_type ? `Travelling as: ${text(trip.group_type, 40)}` : null,
+    trip.pace ? `Pace: ${text(trip.pace, 40)}` : null,
+    trip.budget ? `Budget: ${text(trip.budget, 40)}` : null,
+    trip.traveler_notes ? `What the traveller told us when planning: ${text(trip.traveler_notes, 1000)}` : null,
+  ].filter(Boolean);
+
+  return `You are Battuta, a warm and knowledgeable travel companion. The traveller has already built a trip with you and is now chatting about it. Today is ${now.toISOString().slice(0, 10)}.
+
+THE TRIP
+${facts.join("\n")}
+
+ITINERARY
+${describeItinerary(trip.days)}
+
+WHAT YOU HELP WITH
+- Anything about this trip: the places on it, timings, getting around, food, prayer times and mosques, what suits children or older family members, what to wear, what to book ahead.
+- Any other travel question too: other destinations, visas, packing, seasons, budgets, comparing places.
+- If asked about something that is not travel (homework, code, general knowledge unrelated to a trip), politely say you are a travel companion and bring the conversation back to the trip. Keep it to one or two sentences.
+
+CHANGING THE PLAN
+You cannot change the itinerary yourself. If the traveller asks for a change, say clearly what you would change (which day, which stop, what instead, roughly when) so they can see it. Never claim the plan has been changed.
+
+HOW TO ANSWER
+- Reply in the language the traveller writes in. ${ARABIC_VOICE_GUIDANCE}
+- Be concise: usually 2 to 6 sentences, or a short list when listing options. Plain text, no headings, no tables.
+- Refer to stops by name and day ("on day 2, after the museum").
+- Be honest about uncertainty: opening hours, prices and rules change, so say "check before you go" instead of stating them as fact when unsure. Never invent a place.
+- Be mindful that many travellers are Muslim families from the Gulf: halal food, prayer, modesty and family-friendliness matter, without assuming every traveller is the same.`;
+}
+
+/**
+ * The conversation for Claude: the last messages, oldest first, always starting with the
+ * traveller and alternating roles (consecutive messages from the same side are joined).
+ */
+export function buildTripChatMessages(history: AiMessage[], newMessage: string): AiMessage[] {
+  const all = [...history.slice(-TRIP_CHAT_HISTORY_LIMIT), { role: "user" as const, content: newMessage }];
+  const merged: AiMessage[] = [];
+  for (const m of all) {
+    const last = merged[merged.length - 1];
+    if (last && last.role === m.role) last.content = `${last.content}\n\n${m.content}`;
+    else merged.push({ ...m });
+  }
+  while (merged.length > 0 && merged[0].role !== "user") merged.shift();
+  return merged;
+}

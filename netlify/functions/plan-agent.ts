@@ -1,147 +1,30 @@
-import { createHash } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
+import {
+  deviceIdFrom,
+  header,
+  ipHashFrom,
+  json,
+  logUsage,
+  overLimit,
+  type NetlifyEvent,
+  type NetlifyResponse,
+} from "./_shared/aiUsage";
 import { isAllowedOrigin } from "./_shared/origins";
 import { AI_TASKS, TaskInputError, costUsd, isAiTaskName, type TaskSpec, type TokenUsage } from "../../src/lib/ai/tasks";
 
 /*
- * The app's only route to Claude. The browser names a task from src/lib/ai/tasks.ts and sends that
+ * The app's route to Claude for planning and content (the trip chat has its own, trip-chat.ts).
+ * The browser names a task from src/lib/ai/tasks.ts and sends that
  * task's structured input; the prompt, model and output cap are chosen here, so the endpoint can't
  * be used as a general-purpose Claude proxy. Every call is rate-limited per device and per IP and
- * logged with its token use and cost in the ai_usage table (supabase/migrations).
+ * logged with its token use and cost in the ai_usage table (see _shared/aiUsage.ts).
  *
  * The Origin allowlist and body size cap stay as a first, cheap filter: browsers always send Origin
  * on a cross-site POST, so they stop other websites; a script can fake Origin, which is what the
  * task registry and the rate limits are for.
  */
 
-type NetlifyEvent = {
-  httpMethod: string;
-  headers: Record<string, string | undefined>;
-  body: string | null;
-};
-
-type NetlifyResponse = { statusCode: number; headers: Record<string, string>; body: string };
-
 const MAX_BODY_BYTES = 200 * 1024;
-
-// Calls per rolling window. One cold city costs ~30 calls (12 POI batches, 8 activity types, 8 tip
-// sections, a few translations), so the hourly device limit leaves room for a multi-city trip
-// while still stopping a script. A household or office shares one IP, hence the higher IP limits.
-// Each can be overridden with a Netlify environment variable without a deploy of new code.
-const LIMITS = {
-  deviceHour: envInt("AI_LIMIT_DEVICE_HOUR", 150),
-  deviceDay: envInt("AI_LIMIT_DEVICE_DAY", 400),
-  ipHour: envInt("AI_LIMIT_IP_HOUR", 300),
-  ipDay: envInt("AI_LIMIT_IP_DAY", 1000),
-};
-
-function envInt(name: string, fallback: number): number {
-  const n = Number.parseInt(process.env[name] || "", 10);
-  return Number.isFinite(n) && n > 0 ? n : fallback;
-}
-
-function json(statusCode: number, body: unknown, origin?: string): NetlifyResponse {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (origin) headers["Access-Control-Allow-Origin"] = origin;
-  return { statusCode, headers, body: JSON.stringify(body) };
-}
-
-function header(event: NetlifyEvent, name: string): string {
-  return event.headers[name] || event.headers[name.toLowerCase()] || "";
-}
-
-// Device ids are "dev-" + a UUID (see getDeviceId in src/lib/api.ts). Anything else is treated as
-// no device, so only the IP limit applies to it.
-function deviceIdFrom(event: NetlifyEvent): string | null {
-  const id = header(event, "x-device-id");
-  return /^dev-[0-9a-f-]{36}$/i.test(id) ? id : null;
-}
-
-// The raw IP is never stored: only a salted hash, enough to count calls from the same address.
-function ipHashFrom(event: NetlifyEvent): string | null {
-  const ip = header(event, "x-nf-client-connection-ip") || header(event, "client-ip");
-  if (!ip) return null;
-  const salt = process.env.AI_IP_SALT || "battuta-ai-usage";
-  return createHash("sha256").update(`${salt}:${ip}`).digest("hex").slice(0, 32);
-}
-
-// --- Supabase (service role, REST) ---------------------------------------------------------------
-
-function supabaseConfig(): { url: string; key: string } | null {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return url && key ? { url: url.replace(/\/$/, ""), key } : null;
-}
-
-async function supabase(path: string, body: unknown, prefer?: string): Promise<Response | null> {
-  const config = supabaseConfig();
-  if (!config) return null;
-  const headers: Record<string, string> = { "Content-Type": "application/json", apikey: config.key };
-  // Same rule as supabase-proxy.js: legacy keys are JWTs and also go in Authorization; new-style
-  // `sb_secret_...` keys must only be sent as apikey (Supabase rejects them as a Bearer token).
-  if (config.key.startsWith("eyJ")) headers.Authorization = `Bearer ${config.key}`;
-  if (prefer) headers.Prefer = prefer;
-  return fetch(`${config.url}/rest/v1/${path}`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(3000),
-  });
-}
-
-type Counts = { device_hour: number; device_day: number; ip_hour: number; ip_day: number };
-
-/**
- * Returns a refusal reason when over a limit, otherwise null. Fails open (logs and allows) if the
- * usage table can't be read, so a database hiccup or a deploy that lands before its migration
- * doesn't take planning down with it.
- */
-async function overLimit(deviceId: string | null, ipHash: string | null): Promise<string | null> {
-  try {
-    const res = await supabase("rpc/ai_usage_counts", { p_device_id: deviceId, p_ip_hash: ipHash });
-    if (!res) {
-      console.warn("[plan-agent] Supabase not configured; rate limits are off");
-      return null;
-    }
-    if (!res.ok) {
-      console.warn("[plan-agent] rate-limit check failed", res.status, (await res.text()).slice(0, 200));
-      return null;
-    }
-    const c = (await res.json()) as Counts;
-    if (deviceId && c.device_hour >= LIMITS.deviceHour) return "device_hour";
-    if (deviceId && c.device_day >= LIMITS.deviceDay) return "device_day";
-    if (ipHash && c.ip_hour >= LIMITS.ipHour) return "ip_hour";
-    if (ipHash && c.ip_day >= LIMITS.ipDay) return "ip_day";
-    return null;
-  } catch (err) {
-    console.warn("[plan-agent] rate-limit check error", err instanceof Error ? err.message : err);
-    return null;
-  }
-}
-
-type UsageRow = {
-  device_id: string | null;
-  ip_hash: string | null;
-  trip_id: string | null;
-  task: string;
-  model: string;
-  input_tokens: number;
-  output_tokens: number;
-  cache_read_tokens: number;
-  cache_write_tokens: number;
-  cost_usd: number;
-  duration_ms: number;
-  status: "ok" | "error";
-};
-
-async function logUsage(row: UsageRow): Promise<void> {
-  try {
-    const res = await supabase("ai_usage", row, "return=minimal");
-    if (res && !res.ok) console.warn("[plan-agent] usage log failed", res.status, (await res.text()).slice(0, 200));
-  } catch (err) {
-    console.warn("[plan-agent] usage log error", err instanceof Error ? err.message : err);
-  }
-}
 
 // --- Handler -------------------------------------------------------------------------------------
 
