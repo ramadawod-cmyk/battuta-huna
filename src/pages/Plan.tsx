@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import heroIllustration from "../assets/plan/hero-illustration.svg";
 import sendArrow from "../assets/plan/send-arrow.svg";
@@ -13,8 +13,9 @@ import { activityToCandidate, ensureCityActivities } from "../lib/activities";
 import { categoryOrActivityLabelKey } from "../lib/categories";
 import { slugify } from "../lib/geo";
 import { planMultiCityItinerary, type ItineraryLeg } from "../lib/itineraryPlanner";
-import { pickDefaultPlacesForLegs } from "../lib/placeSelection";
-import { filterUnsuitableForFamily } from "../lib/tripContextFiltering";
+import { dedupePlaces, matchRequestedPlaces } from "../lib/placeMatching";
+import { FAMILY_EXCLUDED_TYPES, pickDefaultPlacesForLegs } from "../lib/placeSelection";
+import { filterUnsuitableForFamily, matchPlacesWithAi, type PlaceMatches } from "../lib/tripContextFiltering";
 import { useAuth } from "../lib/AuthContext";
 import { useTranslation } from "../lib/LanguageContext";
 import type en from "../lib/i18n/en";
@@ -285,7 +286,16 @@ export default function Plan() {
   const [budget, setBudget] = useState<string | null>(null);
   const [originCity, setOriginCity] = useState("");
 
-  const [sites, setSites] = useState<Site[]>([]);
+  const [rawSites, setSites] = useState<Site[]>([]);
+  // Extra context for the default selection, gathered by best-effort AI passes below: places
+  // unsuitable for this family, same-place duplicates under different names, and places the
+  // traveller's notes asked for. Kept as state (not applied once to selectedPlaces) so that
+  // re-ranking after a later answer, such as picking interests, can't bring an excluded place back.
+  const [familyExcluded, setFamilyExcluded] = useState<Set<string>>(new Set());
+  const [aiMatches, setAiMatches] = useState<PlaceMatches>({ duplicates: [], requested: [] });
+  const [followupDone, setFollowupDone] = useState(false);
+  // One copy of each real place: generation batches often return the same place twice.
+  const sites = useMemo(() => dedupePlaces(rawSites, aiMatches.duplicates), [rawSites, aiMatches.duplicates]);
   const [loadingSites, setLoadingSites] = useState(false);
   // null (not a GROUP_TYPES default) until either the chat already extracted it (see sendMessage)
   // or the traveller picks a pill in the "party" step -- distinguishing "not known yet" from "the
@@ -308,32 +318,68 @@ export default function Plan() {
   // Places load before interests are known (loadSites fires right after the city step), so the
   // default selection is re-ranked here once interests are set — but only until the user starts
   // manually toggling places themselves.
+  // Places the traveller named in their notes ("want to see Uzungol lake"): always selected and
+  // scheduled first. Free name matching plus whatever the AI match pass found.
+  const requestedPlaces = useMemo(() => {
+    const requested = matchRequestedPlaces(sites, followupNotes);
+    for (const name of aiMatches.requested) if (sites.some((s) => s.name === name)) requested.add(name);
+    return requested;
+  }, [sites, followupNotes, aiMatches.requested]);
+
+  // A family trip never gets nightlife by default, whatever the AI filter says; the AI filter
+  // catches the rest (18+ venues, very demanding activities for small children).
+  const excludedPlaces = useMemo(() => {
+    const excluded = new Set(familyExcluded);
+    if (groupType === "Family") {
+      for (const s of sites) if (FAMILY_EXCLUDED_TYPES.has(s.category)) excluded.add(s.name);
+    }
+    return excluded;
+  }, [sites, familyExcluded, groupType]);
+
   useEffect(() => {
     if (sites.length === 0 || userTouchedPlacesRef.current) return;
-    setSelectedPlaces(pickDefaultPlacesForLegs(sites, partial?.legs || [], interests));
-  }, [sites, interests, partial?.legs]);
+    setSelectedPlaces(
+      pickDefaultPlacesForLegs(sites, partial?.legs || [], interests, { requested: requestedPlaces, exclude: excludedPlaces }),
+    );
+  }, [sites, interests, partial?.legs, requestedPlaces, excludedPlaces]);
 
-  // Narrow, additional pass on top of the default selection above: only runs when the traveller
-  // actually gave family details, and only ever removes from the auto-build default -- never
-  // touches a user's own manual picks in browse mode (userTouchedPlacesRef bails it out, both
-  // before it starts and if the user starts picking while it's still in flight).
+  // Narrow, additional pass: only runs when the traveller actually gave family details. Its result
+  // feeds excludedPlaces above, so it only ever shapes the auto-build default -- a user's own
+  // manual picks in browse mode are left alone (the selection effect stops once they touch it).
   useEffect(() => {
-    if (!familyNotes.trim() || sites.length === 0 || userTouchedPlacesRef.current) return;
+    if (!familyNotes.trim() || rawSites.length === 0) return;
     let cancelled = false;
-    filterUnsuitableForFamily(familyNotes, sites)
+    filterUnsuitableForFamily(familyNotes, rawSites)
       .then((excludedNames) => {
-        if (cancelled || userTouchedPlacesRef.current || excludedNames.length === 0) return;
-        setSelectedPlaces((prev) => {
-          const next = new Set(prev);
-          for (const name of excludedNames) next.delete(name);
-          return next;
-        });
+        if (!cancelled) setFamilyExcluded(new Set(excludedNames));
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [sites, familyNotes]);
+  }, [rawSites, familyNotes]);
+
+  // Once the "anything you don't want to miss" answer is in: one cheap AI pass per city for
+  // same-place duplicates under different names and for the places the notes asked for.
+  useEffect(() => {
+    if (!followupDone || rawSites.length === 0 || !partial?.legs.length) return;
+    let cancelled = false;
+    Promise.all(
+      partial.legs.map((leg) => {
+        const cityId = slugify(leg.city);
+        return matchPlacesWithAi(leg.city, followupNotes, rawSites.filter((s) => s.city_id === cityId));
+      }),
+    ).then((results) => {
+      if (cancelled) return;
+      setAiMatches({
+        duplicates: results.flatMap((r) => r.duplicates),
+        requested: results.flatMap((r) => r.requested),
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [followupDone, rawSites, followupNotes, partial?.legs]);
 
   function askStep(next: Step, question: string) {
     setStep(next);
@@ -439,6 +485,7 @@ export default function Plan() {
     e.preventDefault();
     const trimmed = input.trim();
     setFollowupNotes(trimmed);
+    setFollowupDone(true);
     setInput("");
     setMessages((prev) => [...prev, { role: "user", content: trimmed || t("plan.noSpecificPlace"), time: nowLabel() }]);
     // Skips "party" entirely when the chat already extracted groupType -- see sendMessage.
@@ -595,7 +642,7 @@ export default function Plan() {
           sites: chosen.filter((s) => s.city_id === cityId),
         };
       });
-      const days = planMultiCityItinerary(itineraryLegs, pace);
+      const days = planMultiCityItinerary(itineraryLegs, pace, requestedPlaces);
       if (days.every((d) => d.slots.length === 0)) {
         track("Itinerary Build Failed", { reason: "no_places_fit" });
         throw new Error(t("plan.errNoPlacesFit"));

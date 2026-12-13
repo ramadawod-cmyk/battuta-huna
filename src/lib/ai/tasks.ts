@@ -337,6 +337,27 @@ Output ONLY a JSON array of ${days.length} objects, in day order, no other text.
     },
   },
 
+  /**
+   * Plan.tsx, before a trip is built: finds candidates that are the same real place under
+   * different names (other languages, transliterations, "X" vs "X Museum"), and the candidates the
+   * traveller asked for in their notes. Backs up the free name matching in placeMatching.ts.
+   */
+  matchPlaces: {
+    model: HAIKU,
+    maxTokens: 3000,
+    effort: "low",
+    build: (input) => {
+      const city = str(input, "city", 120);
+      const notes = str(input, "notes", 1000, true);
+      const candidates = places(input, "candidates", 200, true).map(({ name, category }) => ({ name, category }));
+      const system = `You check a list of candidate places for a trip itinerary in one city. Do two things. 1) Find duplicates: entries that refer to the same real-world place or experience under different names (another language or transliteration, e.g. "Ayasofya Museum" and "Hagia Sophia"; a place and an activity at that place, e.g. "Uzungöl" and "Uzungöl Lake Walk"). Only group entries you are confident are the same place; different places on the same street or in the same area are NOT duplicates. 2) If the traveller's notes name specific places they want to see, list the candidates that match them. Use names exactly as given in the list. Respond with ONLY a JSON object, no prose, no markdown fences: {"duplicates": string[][] (each inner array 2+ names of the same place), "requested": string[]}.`;
+      return {
+        system,
+        messages: user(`City: ${city}\nTraveller notes: ${notes || "(none)"}\nCandidates: ${JSON.stringify(candidates)}`),
+      };
+    },
+  },
+
   /** sites.ts: must-see flag and visit length for places cached before those fields existed. */
   classifySites: {
     model: HAIKU,
