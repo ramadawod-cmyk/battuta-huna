@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEditChanges, parse24h, parseClockTime, stableStringify } from "./tripEdits";
+import { applyEditChanges, checkDayFit, describeWarning, estimateTravelMinutes, parse24h, parseClockTime, stableStringify } from "./tripEdits";
 import type { Site, TripDay, TripSlot } from "./types";
 
 const slot = (name: string, time: string, extra: Partial<TripSlot> = {}): TripSlot => ({
@@ -99,6 +99,53 @@ describe("applyEditChanges", () => {
   it("refuses to add a place already on the trip", () => {
     const res = applyEditChanges(days(), [{ action: "add", day: 1, place: "Burj Khalifa", time: "10:00" }], [{ ...park, name: "Burj Khalifa" }]);
     expect(res.ok ? "" : res.error).toContain("already on the trip");
+  });
+});
+
+describe("day fit", () => {
+  // Day 1: two stops 1 km apart, an hour each, with a 30-minute gap.
+  const tight = (): TripDay[] => [
+    {
+      day: 1,
+      label: "",
+      slots: [
+        slot("Museum", "9:00 AM", { durationMinutes: 60, lat: 25.2, lng: 55.27 }),
+        slot("Souk", "10:30 AM", { durationMinutes: 60, lat: 25.209, lng: 55.27 }),
+      ],
+    },
+  ];
+  const desert: Site = { ...park, name: "Desert Safari", name_ar: null, duration_minutes: 240, lat: 24.9, lng: 55.6 };
+
+  it("estimates walking for short hops and road travel for longer ones", () => {
+    expect(estimateTravelMinutes(1000)).toBe(17);
+    expect(estimateTravelMinutes(10_000)).toBe(44);
+  });
+
+  it("flags a swapped-in place that takes longer and is far away", () => {
+    const res = applyEditChanges(tight(), [{ action: "replace", day: 1, stop: "Museum", place: "Desert Safari" }], [desert]);
+    expect(res.ok && res.warnings.map((w) => w.kind)).toEqual(["overlap"]);
+    if (!res.ok) return;
+    expect(describeWarning(res.warnings[0])).toBe('Day 1: "Desert Safari" runs until 1:00 PM, past the start of "Souk".');
+  });
+
+  it("flags too little time to travel, and a day ending too late", () => {
+    const far = applyEditChanges(tight(), [{ action: "add", day: 1, place: "Desert Safari", time: "11:35" }], [{ ...desert, duration_minutes: 60 }]);
+    expect(far.ok && far.warnings).toEqual([{ kind: "travel", day: 1, name: "Souk", nextName: "Desert Safari", travelMinutes: 97, gapMinutes: 5 }]);
+    const late = applyEditChanges(tight(), [{ action: "retime", day: 1, stop: "Souk", time: "22:30" }], []);
+    expect(late.ok && late.warnings).toEqual([{ kind: "late", day: 1, name: "Souk", endTime: "11:30 PM" }]);
+  });
+
+  it("doesn't blame a change for problems the day already had", () => {
+    const days = tight();
+    days[0].slots[1].time = "9:30 AM"; // already overlapping
+    const res = applyEditChanges(days, [{ action: "retime", day: 1, stop: "Souk", time: "09:45" }], []);
+    expect(res.ok && res.warnings).toEqual([]);
+    expect(checkDayFit(days[0]).map((w) => w.kind)).toEqual(["overlap"]);
+  });
+
+  it("reports nothing when the day still works", () => {
+    const res = applyEditChanges(tight(), [{ action: "retime", day: 1, stop: "Souk", time: "11:00" }], []);
+    expect(res.ok && res.warnings).toEqual([]);
   });
 });
 

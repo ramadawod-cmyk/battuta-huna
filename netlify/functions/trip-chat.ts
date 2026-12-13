@@ -16,7 +16,14 @@ import { identifyCaller, loadOwnedTrip, ownedTripFilter, type OwnedTrip } from "
 import { findChatPlaces } from "./_shared/chatPlaces";
 import { loadCatalogue, tripCities } from "./_shared/catalogue";
 import { attachPlaces, extractPlaceNames, splitPlaces } from "../../src/lib/chatPlaces";
-import { PROPOSE_EDIT_TOOL, applyEditChanges, stableStringify, type EditPreviewItem } from "../../src/lib/tripEdits";
+import {
+  PROPOSE_EDIT_TOOL,
+  applyEditChanges,
+  describeWarning,
+  stableStringify,
+  type DayWarning,
+  type EditPreviewItem,
+} from "../../src/lib/tripEdits";
 import { SONNET, costUsd, type AiMessage, type TokenUsage } from "../../src/lib/ai/tasks";
 import {
   TRIP_CHAT_HISTORY_LIMIT,
@@ -54,7 +61,8 @@ const MAX_BODY_BYTES = 16 * 1024;
 const MODEL = SONNET;
 const MAX_TOKENS = 1000;
 const HISTORY_SHOWN = 200;
-// Battuta may correct a rejected proposal once or twice; the last round can't call the tool.
+// Battuta may correct a rejected proposal, or one that breaks the day, once or twice; the last round
+// can't call the tool.
 const MAX_ROUNDS = 3;
 
 export type ChatMessageRow = {
@@ -67,8 +75,8 @@ export type ChatMessageRow = {
 };
 
 /** A pending edit as saved: the preview, the whole new plan, and a hash of the plan it was made from. */
-type StoredEdit = { summary: string; preview: EditPreviewItem[]; days: TripDay[]; baseHash: string };
-type Proposal = { summary: string; preview: EditPreviewItem[]; days: TripDay[] };
+type StoredEdit = { summary: string; preview: EditPreviewItem[]; warnings?: DayWarning[]; days: TripDay[]; baseHash: string };
+type Proposal = { summary: string; preview: EditPreviewItem[]; warnings: DayWarning[]; days: TripDay[] };
 
 const MESSAGE_FIELDS = "id,role,content,edit,edit_status,created_at";
 
@@ -84,7 +92,7 @@ function storedEdit(value: unknown): StoredEdit | null {
 /** A message as the app gets it: the edit without the whole new plan. */
 function toClient(row: ChatMessageRow) {
   const edit = storedEdit(row.edit);
-  return { ...row, edit: edit ? { summary: edit.summary, preview: edit.preview } : null };
+  return { ...row, edit: edit ? { summary: edit.summary, preview: edit.preview, warnings: edit.warnings ?? [] } : null };
 }
 
 async function rest(path: string, init: Parameters<typeof supabaseRest>[1], what: string): Promise<Response> {
@@ -294,12 +302,23 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         proposal = {
           summary: typeof input.summary === "string" ? input.summary.trim().slice(0, 300) : "",
           preview: result.preview,
+          warnings: result.warnings,
           days: result.days,
         };
+        const shown = "The preview is now shown under your reply with Apply and Cancel buttons. Nothing has changed yet.";
+        if (result.warnings.length === 0) {
+          return { type: "tool_result", tool_use_id: use.id, content: `${shown} The changed days still work: no overlaps, enough time to travel between stops.` };
+        }
+        // The traveller sees these too, as heads-up lines under the preview.
         return {
           type: "tool_result",
           tool_use_id: use.id,
-          content: "The preview is now shown under your reply with Apply and Cancel buttons. Nothing has changed yet.",
+          content: [
+            shown,
+            "But this change breaks the day:",
+            ...result.warnings.map((w) => `- ${describeWarning(w)}`),
+            "Fix it if you can: call propose_edit again with all the changes plus the fixes (for example shift the later stops, shorten one, move one to another day, or drop one). If there is no good fix, keep this proposal and tell the traveller plainly what the problem is and what they could do.",
+          ].join("\n"),
         };
       });
       conversation.push({ role: "assistant", content: message.content }, { role: "user", content: results });

@@ -6,7 +6,7 @@ import ChatPlaceCards from "./ChatPlaceCards";
 import { APIProvider } from "@vis.gl/react-google-maps";
 import { splitPlaces } from "../lib/chatPlaces";
 import { TripChatError, tripChat, type TripChatEdit, type TripChatMessage } from "../lib/api";
-import type { EditPreviewItem } from "../lib/tripEdits";
+import type { DayWarning, EditPreviewItem } from "../lib/tripEdits";
 import type { TripDay } from "../lib/types";
 import { track } from "../lib/analytics";
 import { useTranslation } from "../lib/LanguageContext";
@@ -329,6 +329,15 @@ function previewLine(item: EditPreviewItem, language: string, t: (key: keyof typ
   return t(key, vars);
 }
 
+/** One way the changed plan no longer works, worded in the app's language. */
+function warningLine(w: DayWarning, t: (key: keyof typeof en, vars?: Record<string, string | number>) => string): string {
+  if (w.kind === "overlap") return t("tripChat.warnOverlap", { day: w.day, name: w.name, nextName: w.nextName, endTime: w.endTime });
+  if (w.kind === "travel") {
+    return t("tripChat.warnTravel", { day: w.day, name: w.name, nextName: w.nextName, travelMinutes: w.travelMinutes, gapMinutes: w.gapMinutes });
+  }
+  return t("tripChat.warnLate", { day: w.day, endTime: w.endTime });
+}
+
 /**
  * The preview of a change Battuta proposed: exactly what will change, then Apply and Cancel while it
  * waits for an answer, or what happened to it. Only the newest applied change can be undone.
@@ -359,6 +368,16 @@ function EditCard({
           <li key={i}>{previewLine(item, language, t)}</li>
         ))}
       </ul>
+      {edit.warnings && edit.warnings.length > 0 && (
+        <div className="bg-[#FFF6E5] rounded-[12px] px-[12px] py-[10px] flex flex-col gap-[4px]">
+          <p className="text-[12px] font-semibold text-[#8A5A00]">{t("tripChat.headsUp")}</p>
+          <ul className="flex flex-col gap-[4px] list-disc ps-[16px] text-[12px] leading-[1.45] text-[#6B4600]">
+            {edit.warnings.map((w, i) => (
+              <li key={i}>{warningLine(w, t)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {status === "pending" ? (
         <div className="flex gap-[8px]">
           <button

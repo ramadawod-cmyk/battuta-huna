@@ -1,4 +1,5 @@
 import { ARABIC_VOICE_GUIDANCE } from "../arabicVoice";
+import { getDurationMinutes } from "../categories";
 import type { AiMessage } from "./tasks";
 
 /*
@@ -22,10 +23,17 @@ export type ChatTrip = {
   days: unknown;
 };
 
-type SlotLike = { time?: unknown; name?: unknown; category?: unknown; durationMinutes?: unknown; _removed?: unknown };
+type SlotLike = { time?: unknown; name?: unknown; category?: unknown; durationMinutes?: unknown; lat?: unknown; lng?: unknown; _removed?: unknown };
 type DayLike = { day?: unknown; label?: unknown; city?: unknown; slots?: unknown };
 
 const text = (v: unknown, max = 120): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+
+/** " @ 25.197,55.274": where a place is, so Battuta can judge distances; empty when unknown. */
+function where(lat: unknown, lng: unknown): string {
+  return typeof lat === "number" && typeof lng === "number" && Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)
+    ? ` @ ${lat.toFixed(3)},${lng.toFixed(3)}`
+    : "";
+}
 
 /** The itinerary as compact plain text: one line per stop. */
 export function describeItinerary(days: unknown): string {
@@ -40,18 +48,21 @@ export function describeItinerary(days: unknown): string {
     for (const s of slots.slice(0, 20)) {
       const minutes = typeof s.durationMinutes === "number" ? `, about ${Math.round(s.durationMinutes)} min` : "";
       const category = text(s.category, 40);
-      lines.push(`  ${text(s.time, 20) || "--"}  ${text(s.name) || "(unnamed)"}${category ? ` [${category}]` : ""}${minutes}`);
+      lines.push(`  ${text(s.time, 20) || "--"}  ${text(s.name) || "(unnamed)"}${category ? ` [${category}]` : ""}${minutes}${where(s.lat, s.lng)}`);
     }
   }
   return lines.join("\n");
 }
 
 /** The saved places that can be added to the plan, one per line. */
-export function describeSavedPlaces(places: { name: string; category?: string | null }[]): string {
+export type SavedPlaceLike = { name: string; category: string; duration_minutes?: number | null; lat?: number; lng?: number };
+
+/** The saved places that can be added to the plan, one per line, with their usual time and location. */
+export function describeSavedPlaces(places: SavedPlaceLike[]): string {
   if (places.length === 0) return "(none)";
   return places
     .slice(0, 150)
-    .map((p) => `- ${text(p.name)}${p.category ? ` [${text(p.category, 40)}]` : ""}`)
+    .map((p) => `- ${text(p.name)}${p.category ? ` [${text(p.category, 40)}]` : ""}, about ${getDurationMinutes(p)} min${where(p.lat, p.lng)}`)
     .join("\n");
 }
 
@@ -59,7 +70,7 @@ export function buildTripChatSystem(
   trip: ChatTrip,
   now: Date,
   appLanguage: "en" | "ar" = "en",
-  savedPlaces: { name: string; category?: string | null }[] = [],
+  savedPlaces: SavedPlaceLike[] = [],
 ): string {
   const facts = [
     `Destination: ${text(trip.city, 200) || "unknown"}`,
@@ -85,7 +96,7 @@ WHAT YOU HELP WITH
 - If asked about something that is not travel (homework, code, general knowledge unrelated to a trip), politely say you are a travel companion and bring the conversation back to the trip. Keep it to one or two sentences.
 
 SAVED PLACES
-Places we have full details for in this trip's cities. Only these can be added to the plan.
+Places we have full details for in this trip's cities, with how long a visit usually takes and where they are (latitude,longitude). Only these can be added to the plan.
 ${describeSavedPlaces(savedPlaces)}
 
 CHANGING THE PLAN
@@ -93,7 +104,8 @@ CHANGING THE PLAN
 - Use it when the traveller asks for a change, or says yes to one you suggested. If a change is only your own idea, describe it and offer it instead of proposing it.
 - The traveller sees a preview under your reply with Apply and Cancel buttons. Never claim the plan has been changed: nothing changes until they tap Apply. Say briefly what you have proposed and that they can tap Apply.
 - Stop names must match the itinerary exactly, and added places must come from SAVED PLACES. If they want a place that is not in SAVED PLACES, say you can't add it yet and offer a saved place instead.
-- Keep timings realistic: leave travel time between stops and avoid two stops at once.
+- Make the day still work. Before proposing, check the new or moved stop's usual time and location against the rest of that day: does it run into the next stop, is it far from the stops around it (compare coordinates: 0.01 degrees is about 1 km), does the day end too late? If so, include the fixes in the same proposal: shift the later stops, move one to another day, or drop one, and say what you adjusted and why.
+- Call propose_edit before writing your reply, and write the reply after you see the result. The result says whether the changed days still work. If it reports a problem, fix it with a new proposal that has all the changes, or, if there is no good fix, tell the traveller plainly what the problem is and what they could do. The traveller also sees these problems under the preview.
 - If the tool reports a problem, fix the proposal and call it again, or explain the problem to the traveller.
 
 HOW TO ANSWER
