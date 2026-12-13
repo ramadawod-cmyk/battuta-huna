@@ -5,6 +5,7 @@ import { CATEGORIES, normalizeCategory } from "./categories";
 import { slugify, haversineMeters } from "./geo";
 import { track } from "./analytics";
 import { nearTheCity, newPlacesOnly } from "./placeMatching";
+import { locateWithGoogle } from "./googlePlaces";
 import type { Site } from "./types";
 
 export type GeneratedPoi = {
@@ -163,7 +164,10 @@ export async function ensureCitySites(
   try {
     const { pois, failedBatches } = await generatePois(cityName, countryName, existing);
     const rows = pois.map((poi) => buildSiteRow(cityId, cityName, poi) as Site);
-    const newSites = newPlacesOnly(nearTheCity(rows, existing), existing);
+    // Google lookups cost money, so they only run on places that survive the AI-coordinate checks;
+    // the distance check runs again on Google's coordinates, which can show a place is elsewhere.
+    const located = await locateWithGoogle(newPlacesOnly(nearTheCity(rows, existing), existing), cityName, countryName, existing);
+    const newSites = nearTheCity(located, existing);
 
     if (newSites.length > 0) await db("upsertSites", { sites: newSites });
     if (failedBatches <= MAX_FAILED_POI_BATCHES) await markCityGenerated(cityId, "sites");

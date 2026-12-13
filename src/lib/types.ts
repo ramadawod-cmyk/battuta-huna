@@ -36,6 +36,11 @@ export type Site = {
   name_ar?: string | null;
   description_ar?: string | null;
   long_description_ar?: string | null;
+  // Google Places: the place ID may be kept indefinitely; lat/lng fetched from Google carry the
+  // fetch date, since they must be refreshed within 30 days (refresh-place-locations function).
+  // Null on places not (yet) found on Google, whose lat/lng are the AI's own.
+  google_place_id?: string | null;
+  google_location_at?: string | null;
 };
 
 export type Activity = {
@@ -62,6 +67,9 @@ export type Activity = {
   // Bilingual content -- see the note on Site.name_ar, same rationale applies here.
   name_ar?: string | null;
   description_ar?: string | null;
+  // See the note on Site.google_place_id.
+  google_place_id?: string | null;
+  google_location_at?: string | null;
 };
 
 export type TripSlot = {
@@ -90,6 +98,9 @@ export type TripSlot = {
   // lookup -- which often finds nothing for an AI-invented activity name even when a real image is
   // already cached for it. Null/absent falls back to a fresh lookup, same as before this existed.
   imageUrl?: string | null;
+  // The place's Google place ID, when it has one: the map opens Google's place card for it, and
+  // the refresh-place-locations function keeps this slot's lat/lng in step with Google's.
+  placeId?: string | null;
 };
 
 export type TripDay = {

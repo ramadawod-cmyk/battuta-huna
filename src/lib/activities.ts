@@ -4,6 +4,7 @@ import { ACTIVITY_TYPES, normalizeActivityType } from "./activityTypes";
 import { slugify } from "./geo";
 import { track } from "./analytics";
 import { nearTheCity, newPlacesOnly } from "./placeMatching";
+import { locateWithGoogle } from "./googlePlaces";
 import type { Activity, Site } from "./types";
 
 /**
@@ -33,6 +34,8 @@ export function activityToCandidate(activity: Activity): Site {
     kind: "activity",
     name_ar: activity.name_ar,
     description_ar: activity.description_ar,
+    google_place_id: activity.google_place_id,
+    google_location_at: activity.google_location_at,
   };
 }
 
@@ -136,6 +139,12 @@ function newActivitiesOnly(rows: Activity[], existing: Activity[]): Activity[] {
   return rows.filter((row) => keepIds.has(row.id));
 }
 
+/** The distance check again, on Google's coordinates (see the same step in ensureCitySites). */
+function nearTheCityOnly(rows: Activity[], existing: Activity[]): Activity[] {
+  const keepIds = new Set(nearTheCity(rows.map(activityToCandidate), existing.map(activityToCandidate)).map((c) => c.id));
+  return rows.filter((row) => keepIds.has(row.id));
+}
+
 /**
  * Cache-first city activities loader, mirroring ensureCitySites: reuse existing Supabase
  * activities for a city if there are enough, generating more (topping up, not replacing) when
@@ -167,7 +176,8 @@ export async function ensureCityActivities(
 
   try {
     const { items, failedBatches } = await generateActivities(cityName, countryName, existing);
-    const newActivities = newActivitiesOnly(items.map((item) => toActivityRow(cityId, cityName, item)), existing);
+    const candidates = newActivitiesOnly(items.map((item) => toActivityRow(cityId, cityName, item)), existing);
+    const newActivities = nearTheCityOnly(await locateWithGoogle(candidates, cityName, countryName, existing), existing);
 
     if (newActivities.length > 0) await db("upsertActivities", { activities: newActivities });
     if (failedBatches <= MAX_FAILED_ACTIVITY_BATCHES) await markCityGenerated(cityId, "activities");

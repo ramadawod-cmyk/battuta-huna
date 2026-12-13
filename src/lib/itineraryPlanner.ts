@@ -86,6 +86,7 @@ function siteToSlot(site: Site, time: string): TripSlot {
     nameAr: site.name_ar,
     descriptionAr: site.description_ar,
     imageUrl: site.image_url ?? null,
+    placeId: site.google_place_id ?? null,
   };
 }
 
