@@ -91,11 +91,10 @@ function supabaseConfig(): { url: string; key: string } | null {
 async function supabase(path: string, body: unknown, prefer?: string): Promise<Response | null> {
   const config = supabaseConfig();
   if (!config) return null;
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    apikey: config.key,
-    Authorization: `Bearer ${config.key}`,
-  };
+  const headers: Record<string, string> = { "Content-Type": "application/json", apikey: config.key };
+  // Same rule as supabase-proxy.js: legacy keys are JWTs and also go in Authorization; new-style
+  // `sb_secret_...` keys must only be sent as apikey (Supabase rejects them as a Bearer token).
+  if (config.key.startsWith("eyJ")) headers.Authorization = `Bearer ${config.key}`;
   if (prefer) headers.Prefer = prefer;
   return fetch(`${config.url}/rest/v1/${path}`, {
     method: "POST",

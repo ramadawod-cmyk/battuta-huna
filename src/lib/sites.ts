@@ -1,4 +1,5 @@
 import { aiTask, db } from "./api";
+import { cityAlreadyGenerated, markCityGenerated } from "./cityGeneration";
 import type { PoiFocusMode } from "./ai/tasks";
 import { CATEGORIES, normalizeCategory } from "./categories";
 import { slugify, haversineMeters } from "./geo";
@@ -132,8 +133,14 @@ export async function ensureCitySites(
   countryId: string,
   countryName: string,
 ): Promise<Site[]> {
-  const existing: Site[] = (await db("getSites", { cityId })) || [];
-  if (existing.length >= TARGET_SITE_COUNT) {
+  const [cached, alreadyGenerated] = await Promise.all([
+    db("getSites", { cityId }),
+    cityAlreadyGenerated(cityId, "sites"),
+  ]);
+  const existing: Site[] = cached || [];
+  // Topped up at most once: a city that already had its generation pass keeps what it has, even
+  // below the target (see cityGeneration.ts).
+  if (existing.length >= TARGET_SITE_COUNT || (alreadyGenerated && existing.length > 0)) {
     backfillSiteMeta(cityId, cityName, existing);
     backfillSiteTranslations(cityId, cityName, existing);
     // Normalize category for display/filtering only — don't rewrite existing DB rows just for this.
@@ -148,6 +155,7 @@ export async function ensureCitySites(
     const newSites = generated.map((poi) => buildSiteRow(cityId, cityName, poi));
 
     if (newSites.length > 0) await db("upsertSites", { sites: newSites });
+    await markCityGenerated(cityId, "sites");
     if (existing.length > 0) {
       backfillSiteMeta(cityId, cityName, existing);
       backfillSiteTranslations(cityId, cityName, existing);
