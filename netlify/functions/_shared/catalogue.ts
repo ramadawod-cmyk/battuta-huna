@@ -22,9 +22,10 @@ export async function loadCatalogue(cities: string[]): Promise<Site[]> {
   if (!cityRes || !cityRes.ok) throw new Error(`Loading cities failed: ${cityRes?.status}`);
   const ids = ((await cityRes.json()) as { id: unknown }[])
     .map((c) => c.id)
-    .filter((id): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id));
+    // City ids are slugs ("dubai"); anything else is left out rather than put in a URL.
+    .filter((id): id is string => typeof id === "string" && /^[a-z0-9_-]{1,100}$/i.test(id));
   if (ids.length === 0) return [];
-  const inIds = `city_id=in.(${ids.join(",")})`;
+  const inIds = `city_id=in.(${encodeURIComponent(ids.map((id) => `"${id}"`).join(","))})`;
   const [sitesRes, activitiesRes] = await Promise.all([
     supabaseRest(`sites?${inIds}&select=${SITE_FIELDS}&order=name`, { method: "GET" }),
     supabaseRest(`activities?${inIds}&select=${ACTIVITY_FIELDS}&order=name`, { method: "GET" }),
