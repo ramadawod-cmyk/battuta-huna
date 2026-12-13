@@ -41,11 +41,14 @@ export function header(event: NetlifyEvent, name: string): string {
   return event.headers[name] || event.headers[name.toLowerCase()] || "";
 }
 
-// Device ids are "dev-" + a UUID (see getDeviceId in src/lib/device.ts). Anything else is treated
-// as no device, so only the IP limit applies to it.
+// Device ids are "dev-" + a UUID (see getDeviceId in src/lib/device.ts). Devices that first opened
+// the app before that have an older "dev-" + base-36 id, kept so they don't lose their guest trips;
+// both are accepted. Anything else is treated as no device, so only the IP limit applies to it.
+export const DEVICE_ID_PATTERN = /^dev-[0-9a-z-]{8,64}$/i;
+
 export function deviceIdFrom(event: NetlifyEvent): string | null {
   const id = header(event, "x-device-id");
-  return /^dev-[0-9a-f-]{36}$/i.test(id) ? id : null;
+  return DEVICE_ID_PATTERN.test(id) ? id : null;
 }
 
 // The raw IP is never stored: only a salted hash, enough to count calls from the same address.
