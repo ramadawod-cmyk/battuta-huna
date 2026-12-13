@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dedupePlaces, isSamePlace, matchRequestedPlaces, nameTokens } from "./placeMatching";
+import { dedupePlaces, isSamePlace, matchRequestedPlaces, nameTokens, nearTheCity, newPlacesOnly } from "./placeMatching";
 import type { Site } from "./types";
 
 function place(name: string, lat: number, lng: number, extra: Partial<Site> = {}): Site {
@@ -89,5 +89,51 @@ describe("matchRequestedPlaces", () => {
     expect(matchRequestedPlaces(pool, "the castle and a museum").size).toBe(0);
     expect(matchRequestedPlaces(pool, "nothing specific").size).toBe(0);
     expect(matchRequestedPlaces(pool, "").size).toBe(0);
+  });
+});
+
+describe("nearTheCity", () => {
+  const riyadh = (name: string, lat: number, lng: number, extra: Partial<Site> = {}) => place(name, lat, lng, { city_id: "riyadh", ...extra });
+  // Real Riyadh output from staging (Dec 2026), including the two places from other cities.
+  const generated = [
+    riyadh("Al-Masmak Fortress", 24.6877, 46.7138),
+    riyadh("Diriyah (At-Turaif District)", 24.7338, 46.5696),
+    riyadh("Kingdom Centre Tower", 24.7116, 46.6745),
+    riyadh("Murabba Palace", 24.6594, 46.7137),
+    riyadh("Wadi Hanifah", 24.6174, 46.5706),
+    riyadh("Asir National Park", 18.2164, 42.5053),
+    riyadh("King Abdulaziz Center for World Culture (Ithra)", 26.3092, 50.1183),
+    riyadh("Edge of the World (Jebel Fihrayn)", 24.9167, 45.9833, { kind: "activity", category: "Outdoor & Adventure" }),
+    riyadh("Ushaiqer Heritage Village", 25.6833, 45.6833, { kind: "activity", category: "Day Trip" }),
+  ];
+
+  it("drops places from other cities and keeps nearby excursions and day trips", () => {
+    const kept = nearTheCity(generated, []).map((s) => s.name);
+    expect(kept).not.toContain("Asir National Park");
+    expect(kept).not.toContain("King Abdulaziz Center for World Culture (Ithra)");
+    expect(kept).toContain("Edge of the World (Jebel Fihrayn)");
+    expect(kept).toContain("Ushaiqer Heritage Village");
+    expect(kept).toHaveLength(7);
+  });
+
+  it("uses the cached places to place the city when the new batch is mostly wrong", () => {
+    const cached = generated.slice(0, 5);
+    expect(nearTheCity(generated.slice(5, 7), cached)).toEqual([]);
+  });
+
+  it("drops places with no usable coordinates", () => {
+    expect(nearTheCity([riyadh("Nowhere", Number.NaN, 46.7)], generated.slice(0, 5))).toEqual([]);
+  });
+});
+
+describe("newPlacesOnly", () => {
+  it("keeps one copy of each new place and none already cached", () => {
+    const cached = [place("Trabzon Castle", 41.0054, 39.723)];
+    const incoming = [
+      place("Uzungöl", 40.6218, 40.2797, { must_see: true }),
+      place("Uzungöl Lake", 40.6181, 40.2953),
+      place("Trabzon Castle (İçkale)", 41.0054, 39.7178),
+    ];
+    expect(newPlacesOnly(incoming, cached).map((s) => s.name)).toEqual(["Uzungöl"]);
   });
 });

@@ -86,3 +86,68 @@ describe("ensureCityActivities", () => {
     expect(db).toHaveBeenCalledWith("markCityGenerated", { cityId: "trabzon", kind: "activities" });
   });
 });
+
+describe("saving a generation pass", () => {
+  const savedSites = () => db.mock.calls.filter(([action]) => action === "upsertSites").flatMap(([, data]) => data.sites);
+  const reply = (name: string, lat: number, lng: number) =>
+    JSON.stringify([{ name, nameAr: "x", category: "Nature", tags: [], description: "d", descriptionAr: "d", lat, lng, mustSee: false, durationMinutes: 60 }]);
+
+  it("doesn't save a place twice under a different name, or again when it's already cached", async () => {
+    fakeDb({ sites: [{ ...cachedSites(1)[0], name: "Trabzon Castle", lat: 41.0054, lng: 39.723 }], generation: null });
+    const replies = [
+      reply("Uzungöl", 40.6218, 40.2797),
+      reply("Uzungöl Lake", 40.6181, 40.2953),
+      reply("Trabzon Castle (İçkale)", 41.0054, 39.7178),
+      reply("Sümela Monastery", 40.6931, 39.6594),
+    ];
+    let n = 0;
+    aiTask.mockImplementation(async (task: string) => (task === "poiBatch" ? replies[n++] ?? "[]" : "[]"));
+    await ensureCitySites("trabzon", "Trabzon", "turkey", "Turkey");
+    expect(savedSites().map((s: { name: string }) => s.name).sort()).toEqual(["Sümela Monastery", "Uzungöl"]);
+  });
+
+  it("doesn't mark the city generated when a rate limit cut the pass short", async () => {
+    fakeDb({ sites: [], generation: null });
+    let n = 0;
+    aiTask.mockImplementation(async (task: string) => {
+      if (task !== "poiBatch") return "[]";
+      if (n++ >= 6) throw new Error("rate limited");
+      return reply(`Place ${n}`, 41 + n * 0.1, 39.7);
+    });
+    await ensureCitySites("trabzon", "Trabzon", "turkey", "Turkey");
+    expect(savedSites()).toHaveLength(6);
+    expect(db).not.toHaveBeenCalledWith("markCityGenerated", expect.anything());
+  });
+
+  it("doesn't mark activities generated when most activity batches failed", async () => {
+    fakeDb({ activities: [], generation: null });
+    aiTask.mockRejectedValue(new Error("rate limited"));
+    await ensureCityActivities("trabzon", "Trabzon", "turkey", "Turkey");
+    expect(db).not.toHaveBeenCalledWith("markCityGenerated", expect.anything());
+  });
+});
+
+describe("ensureCityTips", () => {
+  const tipReply = (key: string) => JSON.stringify({ [key]: "Tip.", [`${key}_ar`]: "نصيحة." });
+
+  it("saves a full guide", async () => {
+    fakeDb({});
+    aiTask.mockImplementation(async (_task: string, input: { key: string }) => tipReply(input.key));
+    const { ensureCityTips } = await import("./cityTips");
+    await ensureCityTips("trabzon", "Trabzon");
+    expect(db).toHaveBeenCalledWith("saveCityTips", expect.objectContaining({ cityId: "trabzon" }));
+  });
+
+  it("shows but doesn't save a guide missing several sections", async () => {
+    fakeDb({});
+    let n = 0;
+    aiTask.mockImplementation(async (_task: string, input: { key: string }) => {
+      if (n++ < 3) throw new Error("rate limited");
+      return tipReply(input.key);
+    });
+    const { ensureCityTips } = await import("./cityTips");
+    const tips = await ensureCityTips("trabzon", "Trabzon");
+    expect(Object.keys(tips ?? {}).filter((k) => !k.endsWith("_ar"))).toHaveLength(5);
+    expect(db).not.toHaveBeenCalledWith("saveCityTips", expect.anything());
+  });
+});

@@ -4,6 +4,8 @@ import type { PoiFocusMode } from "./ai/tasks";
 import { CATEGORIES, normalizeCategory } from "./categories";
 import { slugify, haversineMeters } from "./geo";
 import { track } from "./analytics";
+import { nearTheCity, newPlacesOnly } from "./placeMatching";
+import { locateWithGoogle } from "./googlePlaces";
 import type { Site } from "./types";
 
 export type GeneratedPoi = {
@@ -62,7 +64,11 @@ export function isNearDuplicate(poi: { lat: number; lng: number }, against: { la
 }
 
 /** `avoid` lets a top-up generation skip places the city already has cached, by name and by location. */
-async function generatePois(cityName: string, countryName: string, avoid: Site[] = []): Promise<GeneratedPoi[]> {
+async function generatePois(
+  cityName: string,
+  countryName: string,
+  avoid: Site[] = [],
+): Promise<{ pois: GeneratedPoi[]; failedBatches: number }> {
   // Independent batches told only "focus on best-known highlights" converge hard on the same
   // handful of iconic landmarks (verified: 3 separate asks for "top Paris spots" came back nearly
   // identical) -- that's how the same place ends up generated twice under two different batches.
@@ -78,6 +84,7 @@ async function generatePois(cityName: string, countryName: string, avoid: Site[]
   });
 
   const results = await Promise.allSettled(batches);
+  const failedBatches = results.filter((r) => r.status === "rejected").length;
   const seenNames = new Set<string>(avoid.map((s) => s.name.toLowerCase()));
   const accepted: GeneratedPoi[] = [];
   for (const result of results) {
@@ -93,8 +100,12 @@ async function generatePois(cityName: string, countryName: string, avoid: Site[]
   if (accepted.length === 0 && avoid.length === 0) {
     throw new Error("Couldn't generate any points of interest for this city.");
   }
-  return accepted;
+  return { pois: accepted, failedBatches };
 }
+
+// More failed batches than this (a rate limit or an outage mid-city) and the pass doesn't count:
+// the city isn't marked generated, so the next visit or pre-generation run tries again.
+const MAX_FAILED_POI_BATCHES = 3;
 
 /** Maps one AI-generated POI into the row shape `upsertSites` expects, shared by the full cold-start generator and the lightweight preview generator so both populate the exact same table the exact same way. */
 export function buildSiteRow(cityId: string, cityName: string, poi: GeneratedPoi) {
@@ -151,11 +162,15 @@ export async function ensureCitySites(
   await db("upsertCity", { city: { id: cityId, name: cityName, country_id: countryId } });
 
   try {
-    const generated = await generatePois(cityName, countryName, existing);
-    const newSites = generated.map((poi) => buildSiteRow(cityId, cityName, poi));
+    const { pois, failedBatches } = await generatePois(cityName, countryName, existing);
+    const rows = pois.map((poi) => buildSiteRow(cityId, cityName, poi) as Site);
+    // Google lookups cost money, so they only run on places that survive the AI-coordinate checks;
+    // the distance check runs again on Google's coordinates, which can show a place is elsewhere.
+    const located = await locateWithGoogle(newPlacesOnly(nearTheCity(rows, existing), existing), cityName, countryName, existing);
+    const newSites = nearTheCity(located, existing);
 
     if (newSites.length > 0) await db("upsertSites", { sites: newSites });
-    await markCityGenerated(cityId, "sites");
+    if (failedBatches <= MAX_FAILED_POI_BATCHES) await markCityGenerated(cityId, "sites");
     if (existing.length > 0) {
       backfillSiteMeta(cityId, cityName, existing);
       backfillSiteTranslations(cityId, cityName, existing);

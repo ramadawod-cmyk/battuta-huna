@@ -208,6 +208,7 @@ const ar: typeof en = {
 
   "tripMap.noLocatedStops": "لا توجد محطات محددة الموقع لهذا اليوم.",
   "tripMap.mapUnavailable": "الخريطة غير متاحة حاليًا.",
+  "tripMap.openInGoogleMaps": "افتح في خرائط Google",
 
   "sharedTrip.unavailableTitle": "هذه الرحلة غير متاحة.",
   "sharedTrip.unavailableBody": "ربما تم إلغاء مشاركتها، أو أن الرابط غير صحيح.",

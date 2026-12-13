@@ -3,6 +3,8 @@ import { cityAlreadyGenerated, markCityGenerated } from "./cityGeneration";
 import { ACTIVITY_TYPES, normalizeActivityType } from "./activityTypes";
 import { slugify } from "./geo";
 import { track } from "./analytics";
+import { nearTheCity, newPlacesOnly } from "./placeMatching";
+import { locateWithGoogle } from "./googlePlaces";
 import type { Activity, Site } from "./types";
 
 /**
@@ -32,6 +34,8 @@ export function activityToCandidate(activity: Activity): Site {
     kind: "activity",
     name_ar: activity.name_ar,
     description_ar: activity.description_ar,
+    google_place_id: activity.google_place_id,
+    google_location_at: activity.google_location_at,
   };
 }
 
@@ -113,11 +117,32 @@ export function toActivityRow(cityId: string, cityName: string, item: GeneratedA
 }
 
 /** `avoid` lets a top-up generation skip activities the city already has cached, by name. */
-async function generateActivities(cityName: string, countryName: string, avoid: Activity[] = []): Promise<GeneratedActivity[]> {
+async function generateActivities(
+  cityName: string,
+  countryName: string,
+  avoid: Activity[] = [],
+): Promise<{ items: GeneratedActivity[]; failedBatches: number }> {
   const batches = ACTIVITY_TYPES.map((activityType) => generateActivityBatch(cityName, countryName, activityType, BATCH_SIZE));
   const results = await Promise.allSettled(batches);
   const fulfilled = results.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
-  return dedupeActivitiesByName(fulfilled, avoid);
+  const failedBatches = results.filter((r) => r.status === "rejected").length;
+  return { items: dedupeActivitiesByName(fulfilled, avoid), failedBatches };
+}
+
+// As for places: a pass with more failed batches than this isn't marked, so it gets retried.
+const MAX_FAILED_ACTIVITY_BATCHES = 2;
+
+/** Drops generated activities far from the city, or the same real place as a cached one or a better new copy. */
+function newActivitiesOnly(rows: Activity[], existing: Activity[]): Activity[] {
+  const cached = existing.map(activityToCandidate);
+  const keepIds = new Set(newPlacesOnly(nearTheCity(rows.map(activityToCandidate), cached), cached).map((c) => c.id));
+  return rows.filter((row) => keepIds.has(row.id));
+}
+
+/** The distance check again, on Google's coordinates (see the same step in ensureCitySites). */
+function nearTheCityOnly(rows: Activity[], existing: Activity[]): Activity[] {
+  const keepIds = new Set(nearTheCity(rows.map(activityToCandidate), existing.map(activityToCandidate)).map((c) => c.id));
+  return rows.filter((row) => keepIds.has(row.id));
 }
 
 /**
@@ -150,11 +175,12 @@ export async function ensureCityActivities(
   await db("upsertCity", { city: { id: cityId, name: cityName, country_id: countryId } });
 
   try {
-    const generated = await generateActivities(cityName, countryName, existing);
-    const newActivities = generated.map((item) => toActivityRow(cityId, cityName, item));
+    const { items, failedBatches } = await generateActivities(cityName, countryName, existing);
+    const candidates = newActivitiesOnly(items.map((item) => toActivityRow(cityId, cityName, item)), existing);
+    const newActivities = nearTheCityOnly(await locateWithGoogle(candidates, cityName, countryName, existing), existing);
 
     if (newActivities.length > 0) await db("upsertActivities", { activities: newActivities });
-    await markCityGenerated(cityId, "activities");
+    if (failedBatches <= MAX_FAILED_ACTIVITY_BATCHES) await markCityGenerated(cityId, "activities");
     if (existing.length > 0) backfillActivityTranslations(cityId, cityName, existing);
     track("New City Activities Generated", {
       city_id: cityId,
