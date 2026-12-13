@@ -226,6 +226,7 @@ const ar: typeof en = {
   "tripChat.editRemove": "اليوم {day}: حذف {name}",
   "tripChat.editMove": "نقل {name} من اليوم {day} إلى اليوم {toDay}، {time}",
   "tripChat.editRetime": "اليوم {day}: {name} الساعة {time}",
+  "tripChat.editRetimeFor": "اليوم {day}: {name} الساعة {time} لمدة {duration}",
   "tripChat.editAdd": "اليوم {day}: إضافة {name} الساعة {time}",
   "tripChat.editReplace": "اليوم {day}: {newName} بدلاً من {name}، {time}",
   "tripChat.apply": "تطبيق",

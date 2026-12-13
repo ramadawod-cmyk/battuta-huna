@@ -8,6 +8,7 @@ import { splitPlaces } from "../lib/chatPlaces";
 import { TripChatError, tripChat, type TripChatEdit, type TripChatMessage } from "../lib/api";
 import type { DayWarning, EditPreviewItem } from "../lib/tripEdits";
 import type { TripDay } from "../lib/types";
+import { formatDuration } from "../lib/categories";
 import { track } from "../lib/analytics";
 import { useTranslation } from "../lib/LanguageContext";
 import type en from "../lib/i18n/en";
@@ -318,7 +319,9 @@ function previewLine(item: EditPreviewItem, language: string, t: (key: keyof typ
     time: item.time ?? "",
     name: pick(item.name, item.nameAr),
     newName: pick(item.newName, item.newNameAr),
+    duration: item.durationMinutes ? formatDuration(item.durationMinutes) : "",
   };
+  if (item.action === "retime" && item.durationMinutes) return t("tripChat.editRetimeFor", vars);
   const key = ({
     remove: "tripChat.editRemove",
     move: "tripChat.editMove",

@@ -224,6 +224,7 @@ const en = {
   "tripChat.editRemove": "Day {day}: remove {name}",
   "tripChat.editMove": "Move {name} from day {day} to day {toDay}, {time}",
   "tripChat.editRetime": "Day {day}: {name} at {time}",
+  "tripChat.editRetimeFor": "Day {day}: {name} at {time}, for {duration}",
   "tripChat.editAdd": "Day {day}: add {name} at {time}",
   "tripChat.editReplace": "Day {day}: {newName} instead of {name}, {time}",
   "tripChat.apply": "Apply",

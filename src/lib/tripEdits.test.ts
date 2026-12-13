@@ -74,6 +74,7 @@ describe("applyEditChanges", () => {
     if (!res.ok) return;
     expect(names(res.days[0])).toEqual(["8:00 AM Spice Souk", "9:00 AM Dubai Creek", "10:00 AM Burj Khalifa"]);
     expect(res.days[0].slots[0].durationMinutes).toBe(45);
+    expect(res.preview[1]).toMatchObject({ action: "retime", durationMinutes: 45 });
     expect(names(res.days[1])).toEqual(["4:00 PM Burj Park", "8:30 PM DIFC Nightlife Strip"]);
   });
 

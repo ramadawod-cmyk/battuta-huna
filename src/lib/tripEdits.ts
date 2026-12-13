@@ -32,6 +32,8 @@ export type EditPreviewItem = {
   time?: string;
   newName?: string;
   newNameAr?: string | null;
+  /** retime only: the new length, when it changed. */
+  durationMinutes?: number;
 };
 
 /**
@@ -253,7 +255,12 @@ export function applyEditChanges(days: TripDay[], changes: unknown, catalogue: S
       }
       day.slots[index] = updated;
       day.slots = sortByTime(day.slots);
-      preview.push({ action: "retime", ...base, time: updated.time });
+      preview.push({
+        action: "retime",
+        ...base,
+        time: updated.time,
+        ...(c.durationMinutes !== undefined ? { durationMinutes: updated.durationMinutes } : {}),
+      });
     } else {
       const place = findPlace(c.place);
       if (!place) return { ok: false, error: `"${String(c.place)}" is not in SAVED PLACES, so it can't be swapped in. Only saved places can be added for now.` };
