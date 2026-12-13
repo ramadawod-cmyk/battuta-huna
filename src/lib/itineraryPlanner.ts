@@ -147,6 +147,9 @@ export function planItinerary(sites: Site[], duration: number, pace: string, req
   // separately below and appended after dinner, instead of competing for a 2pm slot just because
   // they happened to be geographically nearest.
   const rank = (s: Site) => (requested.has(s.name) ? 2 : s.must_see ? 1 : 0);
+  // For filling a day: a must-see landmark outranks a must-do activity (the AI marks plenty of
+  // food experiences must-do, and those shouldn't push out the city's main sights).
+  const fillPriority = (s: Site) => (requested.has(s.name) ? 3 : s.must_see ? (s.kind === "activity" ? 1 : 2) : 0);
   const priority = [...sites].sort((a, b) => rank(b) - rank(a));
   const mustSeeQueue = priority.filter((s) => rank(s) > 0);
   const remaining = new Set(priority.filter((s) => !isEveningAffinity(s)));
@@ -174,6 +177,8 @@ export function planItinerary(sites: Site[], duration: number, pace: string, req
     const group: Site[] = [seed];
     let usedMinutes = getDurationMinutes(seed);
     let relaxedStops = 0;
+    // Too long for what is left of this day; skipped so a shorter stop can still fill the time.
+    const tooLong = new Set<Site>();
     // Fair share of what's left, spread over this day and whatever days remain after it — caps
     // how much of the pool a single day can claim so later days aren't left with nothing.
     const daysLeftIncludingThis = days - dayIndex;
@@ -181,11 +186,21 @@ export function planItinerary(sites: Site[], duration: number, pace: string, req
 
     for (;;) {
       const center = centroid(group);
+      // Within walking range, higher-priority places claim the day's time first (nearest wins
+      // within a tier); beyond it, plain nearest. Pure nearest-first let minor stops next to the
+      // seed use up the budget before a must-see a kilometre away was reached: on a real Trabzon
+      // trip, a church, a mosque, a museum and a pastry shop filled the day and Hagia Sophia was
+      // left out. Visit order is decided later by routeOrder, so this changes what's in the day,
+      // not the route.
       let bestCandidate: Site | null = null;
       let bestDist = Infinity;
+      let bestTier = -1;
       for (const candidate of remaining) {
+        if (tooLong.has(candidate)) continue;
         const dist = haversineMeters(center.lat, center.lng, candidate.lat, candidate.lng);
-        if (dist < bestDist) {
+        const tier = dist <= MAX_STOP_DISTANCE_METERS ? fillPriority(candidate) : -1;
+        if (tier > bestTier || (tier === bestTier && dist < bestDist)) {
+          bestTier = tier;
           bestDist = dist;
           bestCandidate = candidate;
         }
@@ -193,7 +208,10 @@ export function planItinerary(sites: Site[], duration: number, pace: string, req
       if (!bestCandidate) break;
 
       const candidateMinutes = getDurationMinutes(bestCandidate) + TRANSIT_BUFFER_MINUTES;
-      if (usedMinutes + candidateMinutes > budgetMinutes) break;
+      if (usedMinutes + candidateMinutes > budgetMinutes) {
+        tooLong.add(bestCandidate);
+        continue;
+      }
 
       // Within the proximity cap, always accept — that's the normal dense-cluster case and is
       // self-limiting (only so much exists within range). Beyond the cap, only reach for it while
