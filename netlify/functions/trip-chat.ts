@@ -12,6 +12,8 @@ import {
 import { isAllowedOrigin } from "./_shared/origins";
 import { supabaseRest } from "./_shared/supabase";
 import { identifyCaller, loadOwnedTrip } from "./_shared/tripAccess";
+import { findChatPlaces } from "./_shared/chatPlaces";
+import { attachPlaces, extractPlaceNames, splitPlaces } from "../../src/lib/chatPlaces";
 import { SONNET, costUsd, type AiMessage, type TokenUsage } from "../../src/lib/ai/tasks";
 import {
   TRIP_CHAT_HISTORY_LIMIT,
@@ -29,6 +31,8 @@ import {
  *   { action: "history", tripId }         -> { messages }
  *   { action: "send", tripId, text, language } -> { messages: [traveller's message, Battuta's reply] }
  *   (language: the app's language, "en" or "ar", used only when the message's own language is unclear)
+ * A reply that names places is saved with the Google place IDs found for them (see
+ * src/lib/chatPlaces.ts); the chat shows a Google card for each.
  */
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -100,7 +104,8 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
 
     const history: AiMessage[] = (await loadMessages(trip.id, TRIP_CHAT_HISTORY_LIMIT)).map((m) => ({
       role: m.role,
-      content: m.content,
+      // Battuta sees its earlier replies without their saved place cards.
+      content: splitPlaces(m.content).text,
     }));
     const started = Date.now();
     const baseRow = { device_id: deviceId, ip_hash: ipHash, trip_id: trip.id, task: "tripChat", model: MODEL };
@@ -149,13 +154,15 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       console.error("[trip-chat] Anthropic error", err instanceof Anthropic.APIError ? err.status : "", err instanceof Error ? err.message : err);
       return json(502, { error: "AI request failed" }, origin);
     }
-    if (!reply) return json(502, { error: "The AI returned no answer" }, origin);
+    const { text: replyText, names } = extractPlaceNames(reply);
+    if (!replyText) return json(502, { error: "The AI returned no answer" }, origin);
+    const places = await findChatPlaces(names, trip);
 
     // Saved only once there is a reply, so a failed call leaves no unanswered message behind.
     const saved = await supabaseRest(`trip_messages?select=${MESSAGE_FIELDS}`, {
       body: [
         { trip_id: trip.id, role: "user", content: text },
-        { trip_id: trip.id, role: "assistant", content: reply },
+        { trip_id: trip.id, role: "assistant", content: attachPlaces(replyText, places) },
       ],
       prefer: "return=representation",
     });

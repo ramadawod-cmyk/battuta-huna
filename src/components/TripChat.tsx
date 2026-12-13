@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import sendArrow from "../assets/plan/send-arrow.svg";
 import BrandMark from "./BrandMark";
 import ChatText from "./ChatText";
+import ChatPlaceCards from "./ChatPlaceCards";
+import { APIProvider } from "@vis.gl/react-google-maps";
+import { splitPlaces } from "../lib/chatPlaces";
 import { TripChatError, tripChat, type TripChatMessage } from "../lib/api";
 import { track } from "../lib/analytics";
 import { useTranslation } from "../lib/LanguageContext";
@@ -133,14 +136,7 @@ export default function TripChat({ tripId, onClose }: { tripId: string; onClose:
 
         {messages.map((m) =>
           m.role === "assistant" ? (
-            <BotRow key={m.id}>
-              <div className="flex flex-col gap-[4px] max-w-[85%]">
-                <div className="rounded-[20px] rounded-es-[6px] px-[18px] py-[12px] text-[14px] leading-[1.55] bg-surface-lavender text-text-primary" dir="auto">
-                  <ChatText text={m.content} />
-                </div>
-                <span className="text-[11px] text-text-secondary ps-[4px]">{time(m.created_at)}</span>
-              </div>
-            </BotRow>
+            <AssistantMessage key={m.id} content={m.content} time={time(m.created_at)} />
           ) : (
             <div key={m.id} className="self-end flex flex-col items-end gap-[4px] max-w-[85%]">
               <div className="rounded-[20px] rounded-ee-[6px] px-[18px] py-[12px] text-[14px] leading-[1.55] bg-secondary-purple text-white whitespace-pre-line" dir="auto">
@@ -202,5 +198,27 @@ export default function TripChat({ tripId, onClose }: { tripId: string; onClose:
         </button>
       </form>
     </div>
+  );
+}
+
+/** One reply from Battuta: its text, then a Google card for each place it named. */
+function AssistantMessage({ content, time }: { content: string; time: string }) {
+  const { language } = useTranslation();
+  const { text, places } = splitPlaces(content);
+  const mapsKey = import.meta.env.VITE_GOOGLE_MAPS_KEY;
+  return (
+    <BotRow>
+      <div className="flex flex-col gap-[8px] max-w-[85%] min-w-0">
+        <div className="rounded-[20px] rounded-es-[6px] px-[18px] py-[12px] text-[14px] leading-[1.55] bg-surface-lavender text-text-primary" dir="auto">
+          <ChatText text={text} />
+        </div>
+        {places.length > 0 && mapsKey && (
+          <APIProvider apiKey={mapsKey} language={language}>
+            <ChatPlaceCards places={places} />
+          </APIProvider>
+        )}
+        <span className="text-[11px] text-text-secondary ps-[4px]">{time}</span>
+      </div>
+    </BotRow>
   );
 }
