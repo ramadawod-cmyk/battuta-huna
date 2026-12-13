@@ -13,6 +13,13 @@ function dbKeyHeaders() {
   return headers;
 }
 
+// Database errors seen during the current call. Supabase answers a rejected write (an unknown
+// column, a broken constraint) with an error status, and every action used to reply 200 regardless
+// -- so production silently saved no new places for months while the app marked cities as done.
+// The handler below now fails the whole call if any request in it failed. Netlify runs one call at
+// a time per function instance, so a module-level list is per call.
+let dbErrors = [];
+
 function request(method, path, body, prefer) {
   return new Promise((resolve, reject) => {
     const url = new URL(process.env.SUPABASE_URL + path);
@@ -34,8 +41,12 @@ function request(method, path, body, prefer) {
       let data = '';
       res.on('data', chunk => data += chunk);
       res.on('end', () => {
-        try { resolve({ status: res.statusCode, body: data ? JSON.parse(data) : null }); }
-        catch(e) { resolve({ status: res.statusCode, body: data }); }
+        let parsed;
+        try { parsed = data ? JSON.parse(data) : null; } catch (e) { parsed = data; }
+        if (res.statusCode >= 400) {
+          dbErrors.push({ method, path: url.pathname, status: res.statusCode, message: parsed && parsed.message });
+        }
+        resolve({ status: res.statusCode, body: parsed });
       });
     });
     req.on('error', reject);
@@ -95,6 +106,16 @@ function authFailure(auth, headers) {
 }
 
 exports.handler = async function(event) {
+  dbErrors = [];
+  const result = await handle(event);
+  if (dbErrors.length > 0 && result && result.statusCode < 300) {
+    console.error('[supabase-proxy] database error', JSON.stringify(dbErrors));
+    return { statusCode: 502, headers: result.headers, body: JSON.stringify({ error: 'Database request failed' }) };
+  }
+  return result;
+};
+
+async function handle(event) {
   const headers = {
     'Content-Type': 'application/json',
     'Access-Control-Allow-Origin': '*',
