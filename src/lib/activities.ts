@@ -1,6 +1,5 @@
-import { db, planAgent } from "./api";
+import { aiTask, db } from "./api";
 import { ACTIVITY_TYPES, normalizeActivityType } from "./activityTypes";
-import { ARABIC_VOICE_GUIDANCE } from "./arabicVoice";
 import { slugify } from "./geo";
 import { track } from "./analytics";
 import type { Activity, Site } from "./types";
@@ -71,11 +70,7 @@ async function generateActivityBatch(
   activityType: string,
   count: number,
 ): Promise<GeneratedActivity[]> {
-  const system = `You are a travel research assistant for Battuta, a cultural-discovery app. Generate up to ${count} real activities/experiences of the type "${activityType}" for a given city -- not landmarks, actual things a traveller can go and do. For a district/neighborhood-level recommendation (e.g. going out for drinks, or shopping), name the actual district or street locals go to, set isArea true, areaName to that district's name, and lat/lng to its approximate centroid. For a single specific spot (e.g. a particular beach or hiking trail), set isArea false with that spot's real coordinates. If the city genuinely has few or no good options for this activity type, return fewer items (even an empty array) rather than inventing one. Keep descriptions to 10-14 words. ${ARABIC_VOICE_GUIDANCE} Respond with ONLY a JSON array, no prose, no markdown fences. Each item: {"name": string, "nameAr": string (the district/spot's real Arabic name if one exists, otherwise a natural Arabic rendering), "activityType": "${activityType}", "description": string (10-14 words, warm editorial tone, no markdown), "descriptionAr": string (10-14 words), "tags": string[1-2], "lat": number, "lng": number, "isArea": boolean, "areaName": string or null, "mustDo": boolean (true only for a genuinely iconic, unmissable experience), "durationMinutes": number (typical time spent, in minutes)}.`;
-
-  const text = await planAgent(system, [
-    { role: "user", content: `Generate up to ${count} "${activityType}" activities for ${cityName}, ${countryName}.` },
-  ]);
+  const text = await aiTask("activityBatch", { city: cityName, country: countryName, activityType, count });
   const items = extractJsonArray(text) as GeneratedActivity[];
   return items.map((item) => ({ ...item, activityType: normalizeActivityType(item.activityType) }));
 }
@@ -183,11 +178,8 @@ type ActivityTranslation = { name: string; nameAr: string; descriptionAr: string
 const TRANSLATION_BATCH_SIZE = 8;
 
 async function translateActivityBatch(cityName: string, activities: Activity[]): Promise<ActivityTranslation[]> {
-  const system = `You are a professional Arabic translator for Battuta, a cultural-discovery app. ${ARABIC_VOICE_GUIDANCE} Respond with ONLY a JSON array, no prose, no markdown fences. Each item: {"name": string (must match input exactly), "nameAr": string, "descriptionAr": string}.`;
   const items = activities.map((a) => ({ name: a.name, description: a.description }));
-  const text = await planAgent(system, [
-    { role: "user", content: `Activities in ${cityName}: ${JSON.stringify(items)}` },
-  ]);
+  const text = await aiTask("translateActivities", { city: cityName, items });
   const start = text.indexOf("[");
   const end = text.lastIndexOf("]");
   if (start === -1 || end === -1) throw new Error("AI response did not contain a JSON array");

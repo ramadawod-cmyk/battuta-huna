@@ -12,6 +12,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@vis.gl/react-google-maps": "^1.10.1",
     "lucide-react": "^1.45.0",
     "mixpanel-browser": "^2.82.0",

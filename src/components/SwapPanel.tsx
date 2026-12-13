@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import AllSitesListItem from "./AllSitesListItem";
 import closeIcon from "../assets/trip-swap/close-icon.svg";
 import askAiArrow from "../assets/trip-swap/ask-ai-arrow.svg";
-import { db, planAgent } from "../lib/api";
+import { aiTask, db } from "../lib/api";
 import { activityToCandidate } from "../lib/activities";
 import { categoryOrActivityLabelKey, normalizeCategory, getDurationMinutes } from "../lib/categories";
 import { useTranslation } from "../lib/LanguageContext";
@@ -29,11 +29,8 @@ function AlternativeItem({ site, onClick }: { site: Site; onClick: () => void })
 }
 
 async function rankByQuery(query: string, alternatives: Site[]): Promise<string[]> {
-  const system = `You help pick a replacement stop for a trip itinerary. Given a traveller's request and a list of candidate places (JSON), respond with ONLY a JSON array of place names from the list, ordered from most to least relevant to the request. Omit places that don't fit at all. No prose.`;
   const candidates = alternatives.map((a) => ({ name: a.name, category: a.category, description: a.description }));
-  const text = await planAgent(system, [
-    { role: "user", content: `Request: "${query}"\nCandidates: ${JSON.stringify(candidates)}` },
-  ]);
+  const text = await aiTask("swapRank", { query: query.slice(0, 500), candidates });
   const start = text.indexOf("[");
   const end = text.lastIndexOf("]");
   if (start === -1 || end === -1) return [];

@@ -1,3 +1,4 @@
+import type { AiTaskName } from "./ai/tasks";
 import { getDeviceId } from "./device";
 import { clearSession, getSession, setSession } from "./sessionStore";
 
@@ -101,20 +102,37 @@ export function authApi(action: string, data: Record<string, unknown> = {}): Pro
   return postJson("/.netlify/functions/auth-proxy", { action, ...data });
 }
 
-type PlanAgentMessage = { role: "user" | "assistant"; content: string };
+/** An AI call the server refused or couldn't complete. `code` is "rate_limited" or "ai_busy" when known. */
+export class AiTaskError extends Error {
+  readonly status: number;
+  readonly code: string | null;
+  constructor(message: string, status: number, code: string | null) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
 
-/** Claude proxy used for trip planning conversation + POI/description generation. */
-export async function planAgent(system: string, messages: PlanAgentMessage[]): Promise<string> {
+/**
+ * Runs one named AI task on the server (see src/lib/ai/tasks.ts for every task and its input).
+ * The prompt, model and output cap are chosen server-side; this only sends the task's input.
+ * `tripId`, when known, is recorded with the call's cost.
+ */
+export async function aiTask<T extends AiTaskName>(
+  task: T,
+  input: Record<string, unknown>,
+  options: { tripId?: string } = {},
+): Promise<string> {
   const res = await fetch("/.netlify/functions/plan-agent", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ system, messages }),
+    headers: { "Content-Type": "application/json", "x-device-id": getDeviceId() },
+    body: JSON.stringify({ task, input, tripId: options.tripId }),
   });
-  const data = await res.json();
+  const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(data?.error?.message || data?.error || "AI request failed");
+    throw new AiTaskError(data?.error || "AI request failed", res.status, data?.code ?? null);
   }
-  const text = data?.content?.[0]?.text;
+  const text = data?.text;
   if (typeof text !== "string") {
     throw new Error("Unexpected AI response shape");
   }

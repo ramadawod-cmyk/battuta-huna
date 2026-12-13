@@ -1,7 +1,6 @@
-import { db, planAgent } from "./api";
-import { ARABIC_VOICE_GUIDANCE } from "./arabicVoice";
+import { aiTask, db } from "./api";
+import type { PoiFocusMode } from "./ai/tasks";
 import { CATEGORIES, normalizeCategory } from "./categories";
-import { SUGGESTION_TAGS } from "./suggestionTags";
 import { slugify, haversineMeters } from "./geo";
 import { track } from "./analytics";
 import type { Site } from "./types";
@@ -44,12 +43,15 @@ const BATCH_COUNT = 12;
 // alone misses that. Treat two POIs within this radius of each other as the same place.
 export const NEAR_DUPLICATE_METERS = 150;
 
-export async function generatePoiBatch(cityName: string, countryName: string, focus: string, count: number): Promise<GeneratedPoi[]> {
-  const system = `You are a travel research assistant for Battuta, a cultural-discovery app. Generate ${count} real, accurate points of interest for a given city. ${focus} Categories MUST be exactly one of these 8 strings, verbatim, no variations: ${CATEGORIES.map((c) => `"${c}"`).join(", ")}. Tags MUST be 1-2 of exactly these strings, verbatim, no variations: ${SUGGESTION_TAGS.map((t) => `"${t}"`).join(", ")}. Coordinates must be real and accurate. Keep descriptions to 10-14 words. ${ARABIC_VOICE_GUIDANCE} Respond with ONLY a JSON array, no prose, no markdown fences. Each item: {"name": string, "nameAr": string (the place's real Arabic name if one exists, otherwise a natural Arabic rendering), "category": string (one of the 8 exact category strings above), "tags": string[1-2] (from the exact tag list above, whichever genuinely fit -- omit any that don't), "description": string (10-14 words, warm editorial tone, no markdown), "descriptionAr": string (10-14 words), "lat": number, "lng": number, "mustSee": boolean (true only for iconic, unmissable landmarks a first-time visitor shouldn't skip), "durationMinutes": number (typical time a visitor spends here, in minutes)}.`;
-
-  const text = await planAgent(system, [
-    { role: "user", content: `Generate ${count} points of interest for ${cityName}, ${countryName}.` },
-  ]);
+/** One batch of places: a category's highlights or hidden gems, or (`focus: "top"`, no category) the city's top sights. */
+export async function generatePoiBatch(
+  cityName: string,
+  countryName: string,
+  focus: PoiFocusMode,
+  category: string | null,
+  count: number,
+): Promise<GeneratedPoi[]> {
+  const text = await aiTask("poiBatch", { city: cityName, country: countryName, focus, category, count });
   const pois = extractJsonArray(text) as GeneratedPoi[];
   return pois.map((poi) => ({ ...poi, category: normalizeCategory(poi.category) }));
 }
@@ -71,10 +73,7 @@ async function generatePois(cityName: string, countryName: string, avoid: Site[]
     // obvious pick as its first occurrence -- keeps the "at least 30% hidden gems" intent without
     // a separate quota calculation (4 of 8 categories repeat once in 12 batches = 4/12 ≈ 33%).
     const isRepeat = i >= CATEGORIES.length;
-    const focus = isRepeat
-      ? `Focus specifically on the "${category}" category. Favor lesser-known "hidden gem" spots locals love, not tourist staples.`
-      : `Focus specifically on the "${category}" category, on the best-known, must-see highlights.`;
-    return generatePoiBatch(cityName, countryName, focus, BATCH_SIZE);
+    return generatePoiBatch(cityName, countryName, isRepeat ? "hiddenGem" : "highlights", category, BATCH_SIZE);
   });
 
   const results = await Promise.allSettled(batches);
@@ -180,9 +179,8 @@ type SiteMeta = { name: string; mustSee: boolean; durationMinutes: number };
 const META_BATCH_SIZE = 8;
 
 async function classifySiteMetaBatch(cityName: string, sites: Site[]): Promise<SiteMeta[]> {
-  const system = `You are a travel research assistant. For each place below (in ${cityName}), decide: is it an iconic, unmissable "must-see" landmark for a first-time visitor (true/false), and how many minutes does a typical visitor spend there. Respond with ONLY a JSON array, no prose, no markdown fences. Each item: {"name": string (must match input exactly), "mustSee": boolean, "durationMinutes": number}.`;
-  const places = sites.map((s) => ({ name: s.name, category: s.category, description: s.description }));
-  const text = await planAgent(system, [{ role: "user", content: `Places: ${JSON.stringify(places)}` }]);
+  const items = sites.map((s) => ({ name: s.name, category: s.category, description: s.description }));
+  const text = await aiTask("classifySites", { city: cityName, items });
   return extractJsonArray(text) as SiteMeta[];
 }
 
@@ -223,11 +221,8 @@ type SiteTranslation = { name: string; nameAr: string; descriptionAr: string };
 const TRANSLATION_BATCH_SIZE = 8;
 
 async function translateSiteBatch(cityName: string, sites: Site[]): Promise<SiteTranslation[]> {
-  const system = `You are a professional Arabic translator for Battuta, a cultural-discovery app. ${ARABIC_VOICE_GUIDANCE} Respond with ONLY a JSON array, no prose, no markdown fences. Each item: {"name": string (must match input exactly), "nameAr": string, "descriptionAr": string}.`;
-  const places = sites.map((s) => ({ name: s.name, description: s.description }));
-  const text = await planAgent(system, [
-    { role: "user", content: `Places in ${cityName}: ${JSON.stringify(places)}` },
-  ]);
+  const items = sites.map((s) => ({ name: s.name, description: s.description }));
+  const text = await aiTask("translateSites", { city: cityName, items });
   return extractJsonArray(text) as SiteTranslation[];
 }
 

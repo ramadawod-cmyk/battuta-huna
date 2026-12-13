@@ -3,10 +3,6 @@ import { BATCH_SIZE, buildSiteRow, generatePoiBatch, isNearDuplicate } from "./s
 import { normalizeCategory } from "./categories";
 import type { Site } from "./types";
 
-const FOCUS =
-  "Focus on the single most popular, iconic highlights overall -- the handful of things a " +
-  "first-time visitor would recognize immediately.";
-
 /** `getSites`' default order is alphabetical by name, not importance -- must_see-first gives an
  * actually representative "top sites" preview instead of whatever sorts first in the alphabet. */
 function byMustSeeFirst(sites: Site[]): Site[] {
@@ -49,7 +45,7 @@ export async function ensureTopSitesPreview(
     const batchSizes: number[] = [];
     for (let remaining = needed; remaining > 0; remaining -= BATCH_SIZE) batchSizes.push(Math.min(BATCH_SIZE, remaining));
     const results = await Promise.allSettled(
-      batchSizes.map((size) => generatePoiBatch(cityName, countryName, FOCUS, size)),
+      batchSizes.map((size) => generatePoiBatch(cityName, countryName, "top", null, size)),
     );
 
     // Two independent batches have no visibility into each other's picks, so for a sparsely

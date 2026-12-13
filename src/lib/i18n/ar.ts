@@ -79,6 +79,8 @@ const ar: typeof en = {
   "plan.pickMyselfEcho": "سأختار الأماكن بنفسي.",
   "plan.buildForMeEcho": "خطّطها لي، وسأعدّلها لاحقًا.",
   "plan.errGeneric": "حدث خطأ ما، يرجى المحاولة مرة أخرى.",
+  "plan.errAiRateLimited": "لقد خطّطت كثيرًا! خذ استراحة قصيرة وحاول مرة أخرى بعد قليل.",
+  "plan.errAiBusy": "بطوطة مشغول جدًا الآن. يرجى المحاولة مرة أخرى بعد دقيقة.",
   "plan.errBuildGeneric": "حدث خطأ أثناء بناء رحلتك.",
   "plan.errNoPlacesFit": "تعذّر بناء الخطة، حاول مرة أخرى.",
   "plan.errSaveTrip": "تعذّر حفظ الرحلة.",
