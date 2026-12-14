@@ -3,6 +3,9 @@ import ImagePlaceholder from "./ImagePlaceholder";
 
 type AllSitesListItemProps = {
   name: string;
+  /** The stored category (not the translated label), for the picture shown when there is no photo. */
+  pictureCategory?: string;
+  pictureKind?: "site" | "activity";
   category: string;
   description: string;
   className?: string;
@@ -19,6 +22,8 @@ export default function AllSitesListItem({
   description,
   className = "",
   imageUrl,
+  pictureCategory,
+  pictureKind,
   badge,
   onClick,
 }: AllSitesListItemProps) {
@@ -37,7 +42,7 @@ export default function AllSitesListItem({
             className="size-full object-cover"
           />
         ) : (
-          <ImagePlaceholder />
+          <ImagePlaceholder category={pictureCategory} kind={pictureKind} />
         )}
       </div>
       {/* pe-8 reserves room for a future top-right action (like/more) button, not added yet */}

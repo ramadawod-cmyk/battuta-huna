@@ -22,6 +22,8 @@ function AlternativeItem({ site, onClick }: { site: Site; onClick: () => void })
       description={description}
       className="max-w-none"
       imageUrl={site.image_url || imageUrl}
+      pictureCategory={site.category}
+      pictureKind={site.kind}
       badge={site.kind === "activity" ? t("plan.activityBadge") : undefined}
       onClick={onClick}
     />
