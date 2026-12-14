@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import BackLink from "../components/BackLink";
 import SiteDetailModal from "../components/SiteDetailModal";
+import ShareTripPanel, { type ShareSource } from "../components/ShareTripPanel";
 import SwapPanel from "../components/SwapPanel";
 import TripChat from "../components/TripChat";
 import TripDayMap from "../components/TripDayMap";
@@ -16,7 +17,6 @@ import { useCityHeroImage } from "../lib/cityHero";
 import UnsplashCredit from "../components/UnsplashCredit";
 import { track } from "../lib/analytics";
 import { useTrackScreen } from "../lib/useTrackScreen";
-import { shareUrl } from "../lib/tripSharing";
 import { destinationsLabel, tripDestinations } from "../lib/trips";
 import type { Trip, TripDay, TripSlot } from "../lib/types";
 
@@ -40,10 +40,18 @@ export default function TripDetail() {
   const [expandedGuideKeys, setExpandedGuideKeys] = useState<Set<string>>(new Set());
   const [swapTarget, setSwapTarget] = useState<{ day: number; slotName: string } | null>(null);
   const [selectedSite, setSelectedSite] = useState<{ day: number; slot: TripSlot } | null>(null);
-  const [sharingBusy, setSharingBusy] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
-  const [shareError, setShareError] = useState<string | null>(null);
-  const [linkCopied, setLinkCopied] = useState<{ url: string; copied: boolean } | null>(null);
+  // Where the share panel was opened from, while it's open.
+  const [shareSource, setShareSource] = useState<ShareSource | null>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Plan.tsx arrives here with justBuilt after building the trip: offer sharing once, right then.
+  const [builtOffer, setBuiltOffer] = useState(Boolean((location.state as { justBuilt?: boolean } | null)?.justBuilt));
+  function dismissBuiltOffer() {
+    setBuiltOffer(false);
+    // Clears the flag from history too, so a reload doesn't offer again.
+    navigate(location.pathname, { replace: true, state: null });
+  }
   // Which day's stops the embedded map (right column) is currently showing -- defaults to the
   // trip's first day once it loads (see the load effect below). null only before that.
   const [activeMapDay, setActiveMapDay] = useState<number | null>(null);
@@ -150,39 +158,6 @@ export default function TripDetail() {
   ].filter(Boolean);
   const isMultiCity = tripDestinations(trip).length > 1;
 
-  async function copyShareLink(id: string) {
-    const url = shareUrl(window.location.origin, id);
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(url);
-      copied = true;
-    } catch {
-      // Clipboard access can fail -- permissions, insecure context, or a browser (Safari, Firefox
-      // are stricter than Chrome here) that gates it behind conditions this click may not satisfy.
-      // Falls through to showing the raw link below so the traveller can still grab it manually,
-      // rather than the toggle silently succeeding with zero visible feedback.
-    }
-    setLinkCopied({ url, copied });
-    setTimeout(() => setLinkCopied(null), 4000);
-  }
-
-  async function handleShareToggle() {
-    if (!trip || sharingBusy) return;
-    const nextIsPublic = !trip.is_public;
-    setSharingBusy(true);
-    setShareError(null);
-    try {
-      await db("setTripVisibility", { tripId: trip.id, isPublic: nextIsPublic });
-      setTrip({ ...trip, is_public: nextIsPublic });
-      track(nextIsPublic ? "Trip Shared" : "Trip Unshared", { trip_id: trip.id });
-      if (nextIsPublic) await copyShareLink(trip.id);
-    } catch (err) {
-      setShareError(err instanceof Error ? err.message : t("tripDetail.shareUpdateFailed"));
-    } finally {
-      setSharingBusy(false);
-    }
-  }
-
   const selectedSiteDay = selectedSite ? trip.days.find((d) => d.day === selectedSite.day) : null;
   const selectedSiteCityName = selectedSiteDay?.city || trip.city;
   const selectedSiteCityId = selectedSiteDay?.cityId || slugify(selectedSiteCityName);
@@ -205,20 +180,12 @@ export default function TripDetail() {
           <p className="font-medium text-[11px] text-text-secondary tracking-[1px] mt-[4px]">{metaParts.join(" · ")}</p>
         </div>
         <div className="flex gap-[8px] sm:gap-[16px] shrink-0 items-start">
-          <div className="relative">
-            <button
-              onClick={trip.is_public ? () => copyShareLink(trip.id) : handleShareToggle}
-              disabled={sharingBusy}
-              className="h-[36px] sm:h-[44px] px-[14px] sm:w-[140px] rounded-[14px] border-[1.5px] border-secondary-purple bg-transparent flex items-center justify-center font-bold text-[12px] sm:text-[14px] tracking-[0.56px] text-secondary-purple transition-opacity hover:opacity-90 whitespace-nowrap disabled:opacity-50"
-            >
-              {trip.is_public ? t("tripDetail.copyLink") : t("tripDetail.share")}
-            </button>
-            {linkCopied && (
-              <p className="absolute top-full end-0 mt-[6px] text-[11px] text-secondary-purple whitespace-nowrap max-w-[260px] truncate">
-                {linkCopied.copied ? t("tripDetail.linkCopied") : linkCopied.url}
-              </p>
-            )}
-          </div>
+          <button
+            onClick={() => setShareSource("header")}
+            className="h-[36px] sm:h-[44px] px-[14px] sm:w-[140px] rounded-[14px] border-[1.5px] border-secondary-purple bg-transparent flex items-center justify-center font-bold text-[12px] sm:text-[14px] tracking-[0.56px] text-secondary-purple transition-opacity hover:opacity-90 whitespace-nowrap"
+          >
+            {t("tripDetail.share")}
+          </button>
           <Link
             to={`/trip/${tripId}/customise`}
             onClick={() => track("Trip Edit Started", { trip_id: trip.id, city: trip.city })}
@@ -232,13 +199,35 @@ export default function TripDetail() {
       {trip.is_public && (
         <p className="text-[11px] text-text-secondary mt-[8px]">
           {t("tripDetail.shareableNotice")}{" "}
-          <button onClick={handleShareToggle} disabled={sharingBusy} className="underline hover:text-text-primary disabled:opacity-50">
-            {t("tripDetail.stopSharing")}
+          <button onClick={() => setShareSource("header")} className="underline hover:text-text-primary">
+            {t("tripDetail.manageSharing")}
           </button>
         </p>
       )}
 
-      {shareError && <p className="text-primary-orange text-[12px] mt-[8px]">{shareError}</p>}
+      {builtOffer && (
+        <div className="mt-[16px] rounded-[20px] bg-surface-lavender px-[18px] py-[16px] flex flex-col sm:flex-row sm:items-center gap-[12px]">
+          <div className="flex-1 min-w-0">
+            <p className="font-heading font-semibold text-[15px] text-text-primary">{t("share.builtTitle")}</p>
+            <p className="text-[13px] text-text-secondary mt-[2px]">{t("share.builtBody")}</p>
+          </div>
+          <div className="flex items-center gap-[12px] shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                dismissBuiltOffer();
+                setShareSource("built");
+              }}
+              className="h-[40px] px-[18px] rounded-[14px] bg-secondary-purple text-white font-bold text-[13px] whitespace-nowrap"
+            >
+              {t("share.cta")}
+            </button>
+            <button type="button" onClick={dismissBuiltOffer} className="text-[13px] text-text-secondary underline">
+              {t("share.notNow")}
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="relative mt-[16px] bg-secondary-purple rounded-[24px] w-full h-[200px] sm:h-[240px] overflow-hidden">
         {hero.displayedUrl && (
@@ -352,6 +341,15 @@ export default function TripDetail() {
         />
       )}
 
+      {shareSource && (
+        <ShareTripPanel
+          trip={trip}
+          source={shareSource}
+          onSharingChange={(sharing) => setTrip((prev) => (prev ? { ...prev, ...sharing } : prev))}
+          onClose={() => setShareSource(null)}
+        />
+      )}
+
       {selectedSite && (
         <SiteDetailModal
           siteName={selectedSite.slot.name}
@@ -387,6 +385,7 @@ export default function TripDetail() {
         tripId={trip.id}
         onClose={() => setChatOpen(false)}
         onDaysChange={(days) => setTrip((prev) => (prev ? { ...prev, days } : prev))}
+        onShare={() => setShareSource("chat_edit")}
       />
     ) : (
       <button

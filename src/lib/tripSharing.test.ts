@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { publicDateLabel, shareUrl } from "./tripSharing";
+import {
+  injectSharePreview,
+  isShareToken,
+  monthYearOnly,
+  publicDateLabel,
+  sharePreviewText,
+  shareUrl,
+  whatsappShareUrl,
+} from "./tripSharing";
 
 describe("publicDateLabel", () => {
   it("redacts an exact date range down to duration + month/year", () => {
@@ -40,7 +48,82 @@ describe("publicDateLabel", () => {
 });
 
 describe("shareUrl", () => {
-  it("builds a /shared/:tripId URL from the given origin", () => {
-    expect(shareUrl("https://battutahuna.com", "abc-123")).toBe("https://battutahuna.com/shared/abc-123");
+  it("builds a /shared/:shareToken URL from the given origin", () => {
+    expect(shareUrl("https://battutahuna.com", "Xy_9-abcdefghijklmn")).toBe("https://battutahuna.com/shared/Xy_9-abcdefghijklmn");
+  });
+});
+
+describe("monthYearOnly", () => {
+  it("keeps only the month and year", () => {
+    expect(monthYearOnly("Sep 13 – Sep 16, 2026")).toBe("September 2026");
+    expect(monthYearOnly("September 2026 (flexible)")).toBe("September 2026");
+  });
+
+  it("is null with nothing to show", () => {
+    expect(monthYearOnly(null)).toBeNull();
+    expect(monthYearOnly("soon")).toBeNull();
+  });
+});
+
+describe("isShareToken", () => {
+  it("accepts share keys and rejects anything else", () => {
+    expect(isShareToken("q3Zk_9-AbCdEfGhIjKlMn")).toBe(true);
+    expect(isShareToken("1efa4b2da2784399b5625278df0bba7e")).toBe(true);
+    expect(isShareToken("short")).toBe(false);
+    expect(isShareToken("abc&is_public=eq.false0000")).toBe(false);
+    expect(isShareToken(undefined)).toBe(false);
+  });
+});
+
+describe("whatsappShareUrl", () => {
+  it("puts the whole message in the link", () => {
+    expect(whatsappShareUrl("A trip\nhttps://x.test/shared/abc")).toBe("https://wa.me/?text=A%20trip%0Ahttps%3A%2F%2Fx.test%2Fshared%2Fabc");
+  });
+});
+
+describe("sharePreviewText", () => {
+  const days = [
+    { label: "Old town & Alcazaba", labelAr: "المدينة القديمة والقصبة", city: "Malaga" },
+    { label: "Day trip to Granada", labelAr: "رحلة إلى غرناطة", city: "Malaga" },
+  ];
+
+  it("names the planner, the length and the city in English", () => {
+    const text = sharePreviewText({ city: "Malaga", duration: 2, days, plannerName: "Rama", language: "en" });
+    expect(text.title).toBe("Rama's 2-day trip to Malaga");
+    expect(text.description).toBe("Day 1: Old town & Alcazaba · Day 2: Day trip to Granada · Planned with Battuta");
+  });
+
+  it("writes Arabic with the Arabic day titles", () => {
+    const text = sharePreviewText({ city: "Malaga", duration: 2, days, language: "ar" });
+    expect(text.title).toBe("رحلة إلى Malaga · يومان");
+    expect(text.description).toContain("اليوم 1: المدينة القديمة والقصبة");
+  });
+
+  it("lists every city of a multi-city trip once", () => {
+    const text = sharePreviewText({
+      city: "Malaga",
+      duration: 3,
+      days: [{ city: "Malaga" }, { city: "Granada" }, { city: "Granada" }],
+      language: "en",
+    });
+    expect(text.title).toBe("A 3-day trip to Malaga & Granada");
+  });
+});
+
+describe("injectSharePreview", () => {
+  const html = "<html><head>\n    <title>Battuta — Your Travel AI Agent</title>\n  </head><body></body></html>";
+
+  it("replaces the title and adds the preview tags", () => {
+    const out = injectSharePreview(html, { title: "A trip", description: "Day 1", image: "https://img.test/a.jpg", language: "en" }, "https://x.test/shared/abc");
+    expect(out).toContain("<title>A trip</title>");
+    expect(out).toContain('<meta property="og:image" content="https://img.test/a.jpg">');
+    expect(out).toContain('<meta property="og:url" content="https://x.test/shared/abc">');
+    expect(out.indexOf("og:title")).toBeLessThan(out.indexOf("</head>"));
+  });
+
+  it("escapes what the planner typed", () => {
+    const out = injectSharePreview(html, { title: 'Sam "<b>"', description: "x", image: null, language: "en" }, "https://x.test/");
+    expect(out).toContain("<title>Sam &quot;&lt;b&gt;&quot;</title>");
+    expect(out).not.toContain("og:image");
   });
 });

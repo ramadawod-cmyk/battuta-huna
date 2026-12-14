@@ -40,10 +40,13 @@ export default function TripChat({
   tripId,
   onClose,
   onDaysChange,
+  onShare,
 }: {
   tripId: string;
   onClose: () => void;
   onDaysChange: (days: TripDay[]) => void;
+  /** Opens "Share with your family"; offered after an applied change. */
+  onShare?: () => void;
 }) {
   const { t, language } = useTranslation();
   const [messages, setMessages] = useState<TripChatMessage[]>([]);
@@ -54,6 +57,8 @@ export default function TripChat({
   // Message ids of applied edits that can still be undone, newest first.
   const [versions, setVersions] = useState<(number | null)[]>([]);
   const [busyId, setBusyId] = useState<number | null>(null);
+  // After a change is applied: offer to share the new plan, until the next message or a dismiss.
+  const [offerShare, setOfferShare] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -91,6 +96,7 @@ export default function TripChat({
     setSending(text);
     setInput("");
     setError(null);
+    setOfferShare(false);
     track("Trip Chat Message Sent", { trip_id: tripId, length: text.length, from_suggestion: raw !== input });
     try {
       const res = await tripChat("send", tripId, { text, language: language === "ar" ? "ar" : "en" });
@@ -124,6 +130,7 @@ export default function TripChat({
       if (updated) setMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
       if (res.versions) setVersions(res.versions);
       if (res.days) onDaysChange(res.days);
+      setOfferShare(action === "apply" && Boolean(onShare));
     } catch (err) {
       const code = err instanceof TripChatError ? err.code : null;
       if (code === "plan_changed") {
@@ -227,6 +234,25 @@ export default function TripChat({
 
         {error && <p className="text-[13px] text-primary-orange">{error}</p>}
       </div>
+
+      {offerShare && onShare && (
+        <div className="shrink-0 border-t border-text-primary/10 px-[16px] py-[10px] flex items-center gap-[10px] bg-surface-lavender/60">
+          <p className="flex-1 min-w-0 text-[13px] text-text-primary">{t("share.afterEdit")}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setOfferShare(false);
+              onShare();
+            }}
+            className="h-[34px] px-[14px] rounded-[12px] bg-secondary-purple text-white font-bold text-[12px] whitespace-nowrap"
+          >
+            {t("share.cta")}
+          </button>
+          <button type="button" onClick={() => setOfferShare(false)} aria-label={t("share.close")} className="text-text-secondary text-[18px] leading-none px-[4px]">
+            ×
+          </button>
+        </div>
+      )}
 
       <form
         className="shrink-0 border-t border-text-primary/10 p-[12px] pb-[max(12px,env(safe-area-inset-bottom))] flex items-end gap-[8px]"
