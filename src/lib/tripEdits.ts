@@ -131,7 +131,7 @@ export const PROPOSE_EDIT_TOOL = {
               type: "string",
               enum: ["remove", "move", "retime", "add", "replace"],
               description:
-                "remove: take a stop off a day. move: move a stop to another day (toDay), optionally at a new time. retime: change a stop's start time (and optionally its duration). add: add a saved or found place to a day at a time. replace: swap a stop for a saved or found place at the same time.",
+                "remove: take a stop off a day. move: move a stop to another day (toDay), optionally at a new time. retime: change a stop's start time (and optionally its duration). add: add a saved or found place to a day at a time. replace: swap a stop for a saved or found place, at the same time unless you give a new one (time).",
             },
             day: { type: "integer", description: "The day number the stop is on (for add: the day to add to)." },
             stop: { type: "string", description: "The stop's name exactly as in the itinerary (remove, move, retime, replace)." },
@@ -148,7 +148,7 @@ export const PROPOSE_EDIT_TOOL = {
               required: ["description", "nameAr", "descriptionAr", "durationMinutes"],
             },
             toDay: { type: "integer", description: "move only: the day to move the stop to." },
-            time: { type: "string", description: "24-hour start time, HH:MM (add, retime; optional for move)." },
+            time: { type: "string", description: "24-hour start time, HH:MM (add, retime; optional for move and replace)." },
             durationMinutes: { type: "integer", description: "retime only, optional: the new duration in minutes." },
           },
           required: ["action", "day"],
@@ -304,8 +304,15 @@ export function applyEditChanges(days: TripDay[], changes: unknown, catalogue: S
       if (typeof place === "string") return { ok: false, error: place };
       if (!place) return { ok: false, error: `"${String(c.place)}" is not a saved place or a find_place result. Use find_place to look for it first.` };
       if (onTrip(place.name)) return { ok: false, error: `"${place.name}" is already on the trip.` };
-      day.slots[index] = siteToSlot(place, slot.time);
-      preview.push({ action: "replace", ...base, newName: place.name, newNameAr: place.name_ar ?? null, time: slot.time });
+      let time = slot.time;
+      if (c.time !== undefined) {
+        const t = parse24h(c.time);
+        if (t === null) return { ok: false, error: `The time "${String(c.time)}" is not a 24-hour HH:MM time.` };
+        time = formatClockTime(t);
+      }
+      day.slots[index] = siteToSlot(place, time);
+      day.slots = sortByTime(day.slots);
+      preview.push({ action: "replace", ...base, newName: place.name, newNameAr: place.name_ar ?? null, time });
     }
   }
   // Only problems this change causes: a day that was already tight before isn't Battuta's to fix here.

@@ -332,7 +332,9 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         .map((block) => block.text)
         .join("")
         .trim();
-      if (roundText) texts.push(roundText);
+      // Text written before a tool call is usually Battuta thinking out loud ("let me propose that
+      // now"): when a later round has its own text, only the latest is shown.
+      if (roundText) texts.splice(0, texts.length, roundText);
 
       const toolUses = message.content.filter((block): block is Anthropic.ToolUseBlock => block.type === "tool_use");
       if (message.stop_reason !== "tool_use" || toolUses.length === 0) break;
