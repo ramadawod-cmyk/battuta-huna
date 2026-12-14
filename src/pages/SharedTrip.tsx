@@ -11,11 +11,16 @@ import { useCityHeroImage } from "../lib/cityHero";
 import { useTranslation } from "../lib/LanguageContext";
 import { BUDGET_LABEL_KEYS, GROUP_LABEL_KEYS, PACE_LABEL_KEYS } from "../lib/planFlow";
 import { slugify } from "../lib/geo";
-import { isShareToken, monthYearOnly, rememberSharedVisit } from "../lib/tripSharing";
+import { isShareToken, localMonthYear, monthYearOnly, rememberSharedVisit } from "../lib/tripSharing";
 import { destinationsLabel, tripDestinations } from "../lib/trips";
 import { track } from "../lib/analytics";
 import { useTrackScreen } from "../lib/useTrackScreen";
 import type { Trip, TripSlot } from "../lib/types";
+
+function localMonthYearOf(dates: string | null | undefined, language: string): string | null {
+  const monthYear = monthYearOnly(dates);
+  return monthYear ? localMonthYear(monthYear, language === "ar" ? "ar" : "en") : null;
+}
 
 // How often an open shared page checks for the planner's changes (also on returning to the tab).
 const REFRESH_MS = 60_000;
@@ -116,7 +121,8 @@ export default function SharedTrip() {
   const metaParts = trip
     ? [
         trip.duration ? t("trip.daysUnit", { count: trip.duration }) : null,
-        trip.share_show_dates && trip.dates ? trip.dates : monthYearOnly(trip.dates),
+        // Exact dates only if the planner shows them; the server sends just the month otherwise.
+        (trip.share_show_dates ? trip.dates : localMonthYearOf(trip.dates, language))?.toUpperCase() || null,
         trip.group_type ? (GROUP_LABEL_KEYS[trip.group_type] ? t(GROUP_LABEL_KEYS[trip.group_type]) : trip.group_type).toUpperCase() : null,
         trip.pace ? (PACE_LABEL_KEYS[trip.pace] ? t(PACE_LABEL_KEYS[trip.pace]) : trip.pace).toUpperCase() : null,
         trip.budget ? (BUDGET_LABEL_KEYS[trip.budget] ? t(BUDGET_LABEL_KEYS[trip.budget]) : trip.budget).toUpperCase() : null,

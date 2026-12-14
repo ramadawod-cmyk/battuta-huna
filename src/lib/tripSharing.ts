@@ -38,6 +38,14 @@ export function monthYearOnly(dates: string | null | undefined): string | null {
   return [month, year].filter(Boolean).join(" ") || null;
 }
 
+/** "September 2026" in the reader's language ("سبتمبر 2026"); anything else is returned as it is. */
+export function localMonthYear(monthYear: string, language: ShareLanguage): string {
+  const m = /^([A-Za-z]+) (20\d{2})$/.exec(monthYear);
+  const index = m ? FULL_MONTHS.indexOf(m[1]) : -1;
+  if (!m || index < 0) return monthYear;
+  return new Date(Number(m[2]), index, 15).toLocaleDateString(language === "ar" ? "ar-u-nu-latn" : "en", { month: "long", year: "numeric" });
+}
+
 /**
  * A trip's share key: random and separate from the trip id, so a link can be turned off (the key is
  * cleared) and replaced without touching the trip. Made on the server (supabase-proxy updateSharing).
@@ -106,7 +114,8 @@ export function sharePreviewText(input: SharePreviewInput): { title: string; des
   }
   const dayLines = (input.days || [])
     .map((d, i) => {
-      const label = (ar ? d.labelAr || d.label : d.label)?.trim();
+      // Titles often already start with "Day 1 —" or "اليوم 1 —"; the line adds its own.
+      const label = (ar ? d.labelAr || d.label : d.label)?.replace(/^\s*(day|اليوم)\s*[0-9٠-٩]+\s*[—–:\-]\s*/i, "").trim();
       return label ? `${ar ? "اليوم" : "Day"} ${i + 1}: ${label}` : null;
     })
     .filter(Boolean)

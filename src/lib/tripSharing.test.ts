@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   injectSharePreview,
   isShareToken,
+  localMonthYear,
   monthYearOnly,
   publicDateLabel,
   sharePreviewText,
@@ -65,6 +66,15 @@ describe("monthYearOnly", () => {
   });
 });
 
+describe("localMonthYear", () => {
+  it("writes the month in the reader's language", () => {
+    expect(localMonthYear("January 2027", "en")).toBe("January 2027");
+    expect(localMonthYear("January 2027", "ar")).toContain("2027");
+    expect(localMonthYear("January 2027", "ar")).not.toContain("January");
+    expect(localMonthYear("soon", "ar")).toBe("soon");
+  });
+});
+
 describe("isShareToken", () => {
   it("accepts share keys and rejects anything else", () => {
     expect(isShareToken("q3Zk_9-AbCdEfGhIjKlMn")).toBe(true);
@@ -97,6 +107,12 @@ describe("sharePreviewText", () => {
     const text = sharePreviewText({ city: "Malaga", duration: 2, days, language: "ar" });
     expect(text.title).toBe("رحلة إلى Malaga · يومان");
     expect(text.description).toContain("اليوم 1: المدينة القديمة والقصبة");
+  });
+
+  it("doesn't repeat a day number the title already has", () => {
+    const text = sharePreviewText({ city: "Dubai", duration: 1, days: [{ label: "Day 1 — Old Dubai", labelAr: "اليوم ١ — دبي القديمة" }], language: "en" });
+    expect(text.description).toBe("Day 1: Old Dubai · Planned with Battuta");
+    expect(sharePreviewText({ city: "Dubai", days: [{ label: "x", labelAr: "اليوم ١ — دبي القديمة" }], language: "ar" }).description).toContain("اليوم 1: دبي القديمة");
   });
 
   it("lists every city of a multi-city trip once", () => {
