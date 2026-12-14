@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { wikiImageByTitle, wikiImagesBySearch } from "./api";
+import { isOffline, offlineImage } from "./offlineTrips";
 
 const cache = new Map<string, string | null>();
 const RETRY_DELAYS_MS = [4000, 12000];
@@ -17,6 +18,12 @@ export function useWikiThumbnail(title: string | null | undefined): string | nul
     if (!title) return;
     if (cache.has(title)) {
       setUrl(cache.get(title) ?? null);
+      return;
+    }
+    // Without a connection, a trip saved for offline knows its pictures (see offlineTrips.ts).
+    if (isOffline()) {
+      const saved = offlineImage(title);
+      if (saved !== undefined) setUrl(saved);
       return;
     }
     let cancelled = false;
@@ -42,4 +49,13 @@ export function useWikiThumbnail(title: string | null | undefined): string | nul
   }, [title]);
 
   return url;
+}
+
+/** The same lookup as useWikiThumbnail, for saving a trip offline. Rejects when Wikimedia is busy. */
+export async function resolveWikiThumbnail(title: string): Promise<string | null> {
+  if (cache.has(title)) return cache.get(title) ?? null;
+  const result = await wikiImageByTitle(title);
+  const resolved = result?.url ?? (await wikiImagesBySearch(title))[0]?.url ?? null;
+  cache.set(title, resolved);
+  return resolved;
 }
