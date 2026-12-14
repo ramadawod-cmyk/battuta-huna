@@ -146,7 +146,8 @@ export default function TripPrint({ mode }: { mode: "owner" | "shared" }) {
                 {slots.map((slot, i) => (
                   <li key={`${slot.name}-${i}`} className="flex gap-[14px] py-[10px] border-b border-text-primary/10 break-inside-avoid">
                     <div className="w-[70px] shrink-0">
-                      <p className="text-[13px] font-semibold">{slot.time}</p>
+                      {/* "9:00 AM" keeps its order in right-to-left text. */}
+                      <p className="text-[13px] font-semibold"><span dir="ltr">{slot.time}</span></p>
                       {slot.durationMinutes ? <p className="text-[11px] text-text-secondary">{formatDuration(slot.durationMinutes)}</p> : null}
                     </div>
                     <div className="flex-1 min-w-0">
