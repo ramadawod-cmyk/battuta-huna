@@ -204,14 +204,17 @@ export type WikiImage = {
 };
 
 /** Wikimedia image lookup — single thumbnail by title, or up to 5 by search. */
+/** Bumped to skip lookups browsers cached before failures stopped being cached (Dec 2026). */
+const WIKI_IMAGE_VERSION = 2;
+
 export async function wikiImageByTitle(title: string): Promise<{ url: string; title: string } | null> {
-  const res = await fetch(`/.netlify/functions/wiki-image?title=${encodeURIComponent(title)}`);
+  const res = await fetch(`/.netlify/functions/wiki-image?title=${encodeURIComponent(title)}&v=${WIKI_IMAGE_VERSION}`);
   if (!res.ok) return null;
   return res.json();
 }
 
 export async function wikiImagesBySearch(search: string): Promise<WikiImage[]> {
-  const res = await fetch(`/.netlify/functions/wiki-image?search=${encodeURIComponent(search)}`);
+  const res = await fetch(`/.netlify/functions/wiki-image?search=${encodeURIComponent(search)}&v=${WIKI_IMAGE_VERSION}`);
   if (!res.ok) return [];
   const data = await res.json();
   return data.images || [];
