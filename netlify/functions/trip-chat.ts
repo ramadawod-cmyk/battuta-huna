@@ -75,10 +75,12 @@ const MODEL = SONNET;
 const MAX_TOKENS = 1000;
 const HISTORY_SHOWN = 200;
 // Battuta may search for a place, then propose, then correct a proposal that breaks the day; the
-// last round can't call tools. Past FINAL_ROUND_AFTER_MS the next round is the last, so the reply
+// last round can't call tools. Past FINAL_ROUND_AFTER_MS (since the request arrived) the next round is the last, so the reply
 // fits in the function's 30 seconds (netlify.toml).
 const MAX_ROUNDS = 5;
-const FINAL_ROUND_AFTER_MS = 17_000;
+const FINAL_ROUND_AFTER_MS = 15_000;
+// Counted from when the request arrived: loading the trip and places can take several seconds.
+const REPLY_DEADLINE_MS = 27_000;
 
 export type ChatMessageRow = {
   id: number;
@@ -154,6 +156,7 @@ async function saveNewPlaces(places: Site[]): Promise<void> {
 }
 
 export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => {
+  const requestStarted = Date.now();
   const origin = header(event, "origin");
   if (!isAllowedOrigin(origin)) return json(403, { error: "Origin not allowed" });
   if ((event.body || "").length > MAX_BODY_BYTES) return json(413, { error: "Request too large" }, origin);
@@ -258,18 +261,20 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
     const limited = await overLimit(deviceId, ipHash);
     if (limited) return json(429, { error: "Too many requests", code: "rate_limited", limit: limited }, origin);
 
-    const history: AiMessage[] = (await loadMessages(trip.id, TRIP_CHAT_HISTORY_LIMIT)).map((m) => ({
-      role: m.role,
-      // Battuta sees its earlier replies without their saved place cards.
-      content: splitPlaces(m.content).text,
-    }));
-    const [catalogue, cities] = await Promise.all([
+    // Loaded together: one after another they took several seconds.
+    const [recent, catalogue, cities] = await Promise.all([
+      loadMessages(trip.id, TRIP_CHAT_HISTORY_LIMIT),
       loadCatalogue(tripCities(trip.city)).catch((err): Site[] => {
         console.warn("[trip-chat] catalogue unavailable", err instanceof Error ? err.message : err);
         return [];
       }),
       loadTripCities(tripCities(trip.city)),
     ]);
+    const history: AiMessage[] = recent.map((m) => ({
+      role: m.role,
+      // Battuta sees its earlier replies without their saved place cards.
+      content: splitPlaces(m.content).text,
+    }));
     const placesKey = process.env.GOOGLE_PLACES_KEY;
     // Searching needs the Google key and a city to search in.
     const tools = placesKey && cities.length > 0 ? [PROPOSE_EDIT_TOOL, FIND_PLACE_TOOL] : [PROPOSE_EDIT_TOOL];
@@ -293,10 +298,9 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
     const texts: string[] = [];
     let proposal: Proposal | null = null;
 
-    const sendStarted = Date.now();
     for (let round = 0; round < MAX_ROUNDS; round++) {
       const started = Date.now();
-      const lastRound = round === MAX_ROUNDS - 1 || started - sendStarted > FINAL_ROUND_AFTER_MS;
+      const lastRound = round === MAX_ROUNDS - 1 || started - requestStarted > FINAL_ROUND_AFTER_MS;
       let message: Anthropic.Message;
       try {
         message = await client.messages.create({
@@ -306,7 +310,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
           tools,
           tool_choice: lastRound ? { type: "none" } : { type: "auto" },
           messages: conversation,
-        }, { timeout: Math.max(5_000, 28_000 - (started - sendStarted)) });
+        }, { timeout: Math.max(5_000, REPLY_DEADLINE_MS - (started - requestStarted)) });
       } catch (err) {
         await logUsage({ ...baseRow, input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0, cost_usd: 0, duration_ms: Date.now() - started, status: "error" });
         if (err instanceof Anthropic.RateLimitError || (err instanceof Anthropic.APIError && err.status === 529)) {
@@ -410,7 +414,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         });
       }
       // The next round can't use tools: say so, or Battuta may stop with almost nothing to show.
-      const nextIsLast = round + 1 === MAX_ROUNDS - 1 || Date.now() - sendStarted > FINAL_ROUND_AFTER_MS;
+      const nextIsLast = round + 1 === MAX_ROUNDS - 1 || Date.now() - requestStarted > FINAL_ROUND_AFTER_MS;
       const content: (Anthropic.ToolResultBlockParam | Anthropic.TextBlockParam)[] = [...results];
       if (nextIsLast) {
         content.push({
