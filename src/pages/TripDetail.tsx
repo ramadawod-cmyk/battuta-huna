@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Printer } from "lucide-react";
 import BackLink from "../components/BackLink";
 import SiteDetailModal from "../components/SiteDetailModal";
 import ShareTripPanel, { type ShareSource } from "../components/ShareTripPanel";
@@ -186,6 +187,14 @@ export default function TripDetail() {
           >
             {t("tripDetail.share")}
           </button>
+          <Link
+            to={`/trip/${tripId}/print`}
+            aria-label={t("print.printOrSave")}
+            title={t("print.printOrSave")}
+            className="h-[36px] sm:h-[44px] w-[36px] sm:w-[44px] rounded-[14px] border-[1.5px] border-text-primary/30 flex items-center justify-center text-text-secondary hover:opacity-90"
+          >
+            <Printer className="size-[16px] sm:size-[18px]" strokeWidth={2} />
+          </Link>
           <Link
             to={`/trip/${tripId}/customise`}
             onClick={() => track("Trip Edit Started", { trip_id: trip.id, city: trip.city })}
