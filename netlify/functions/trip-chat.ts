@@ -15,6 +15,8 @@ import { supabaseRest } from "./_shared/supabase";
 import { identifyCaller, loadOwnedTrip, ownedTripFilter, type OwnedTrip } from "./_shared/tripAccess";
 import { findChatPlaces } from "./_shared/chatPlaces";
 import { loadChatCounts, type ChatCounts } from "./_shared/chatCounts";
+import { hasActivePass } from "./_shared/passes";
+import { canApplyEdit, editAllowance, freeEditsFrom, type EditAllowance } from "../../src/lib/editAllowance";
 import { loadCatalogue, tripCities } from "./_shared/catalogue";
 import {
   FIND_PLACE_PRICE_USD,
@@ -54,7 +56,9 @@ import type { Site, TripDay } from "../../src/lib/types";
  *   { action: "apply", tripId, messageId }      -> { message, days, versions }
  *   { action: "cancel", tripId, messageId }     -> { message, versions }
  *   { action: "undo", tripId }                  -> { days, versions }
- *   (every answer also has counts: the questions asked and edits applied, see _shared/chatCounts.ts)
+ *   (every answer also has counts: the questions asked and edits applied, see _shared/chatCounts.ts,
+ *    and allowance: the free changes left, see src/lib/editAllowance.ts. Apply answers 402
+ *    { code: "edit_limit" } when none are left and the trip has no pass.)
  *   (language: the app's language, "en" or "ar", used only when the message's own language is unclear)
  *
  * Edits: Battuta proposes a change with its propose_edit tool (src/lib/tripEdits.ts). The new plan
@@ -157,8 +161,24 @@ async function saveNewPlaces(places: Site[]): Promise<void> {
   }
 }
 
-/** What every answer carries besides its own data: the undoable edits and the chat's use so far. */
-async function chatState(tripId: string): Promise<{ versions: (number | null)[]; counts: ChatCounts | null }> {
+/**
+ * The trip's free-change allowance, or null when it can't be worked out (counts or passes
+ * unreadable): then changes are allowed, so a database hiccup never blocks a traveller.
+ */
+async function loadAllowance(tripId: string, counts: ChatCounts | null): Promise<EditAllowance | null> {
+  if (!counts) return null;
+  try {
+    return editAllowance(counts.edits, freeEditsFrom(process.env.FREE_EDITS_PER_TRIP), await hasActivePass(tripId));
+  } catch (err) {
+    console.warn("[trip-chat] pass check unavailable", err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
+/** What every answer carries besides its own data: the undoable edits, the chat's use so far, and the allowance. */
+async function chatState(
+  tripId: string,
+): Promise<{ versions: (number | null)[]; counts: ChatCounts | null; allowance: EditAllowance | null }> {
   const [versions, counts] = await Promise.all([
     loadVersions(tripId),
     loadChatCounts(tripId).catch((err) => {
@@ -166,7 +186,7 @@ async function chatState(tripId: string): Promise<{ versions: (number | null)[];
       return null;
     }),
   ]);
-  return { versions, counts };
+  return { versions, counts, allowance: await loadAllowance(tripId, counts) };
 }
 
 export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => {
@@ -222,6 +242,12 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       if (body.action === "cancel") {
         const updated = await setStatus("cancelled");
         return json(200, { message: toClient(updated ?? { ...row, edit_status: "cancelled" }), ...(await chatState(trip.id)) }, origin);
+      }
+
+      // The free allowance (M4). The change stays pending, so it can be applied after unlocking.
+      const state = await chatState(trip.id);
+      if (state.allowance && !canApplyEdit(state.allowance)) {
+        return json(402, { error: "No free changes left on this trip", code: "edit_limit", ...state }, origin);
       }
 
       if (hashDays(trip.days) !== edit.baseHash) {
