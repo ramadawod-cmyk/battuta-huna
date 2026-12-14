@@ -23,8 +23,11 @@ export default function ImagePlaceholder({
   if (category) {
     const { icon: Icon, accent } = categoryPicture(category, kind);
     return (
-      <div className={`flex items-center justify-center size-full ${ACCENT_CLASSES[accent]} ${className}`}>
-        <Icon className="w-2/5 h-2/5" strokeWidth={1.75} aria-hidden="true" />
+      // White underneath, so the tint shows its own colour rather than mixing with the box behind.
+      <div className={`size-full bg-white ${className}`}>
+        <div className={`flex items-center justify-center size-full ${ACCENT_CLASSES[accent]}`}>
+          <Icon className="w-2/5 h-2/5" strokeWidth={1.75} aria-hidden="true" />
+        </div>
       </div>
     );
   }
