@@ -57,10 +57,10 @@ function httpsGetBinary(url) {
 
 // Wikimedia sometimes answers "search is too busy" (an error object, not results). Try again
 // briefly rather than reporting "no images", which the CDN would otherwise cache for a day.
-async function wikiApi(url, attempts = 3) {
+async function wikiApi(url, attempts = 4) {
   let last;
   for (let i = 0; i < attempts; i++) {
-    if (i > 0) await new Promise((r) => setTimeout(r, 400 * i));
+    if (i > 0) await new Promise((r) => setTimeout(r, 500 * i));
     try {
       const data = await httpsGet(url);
       if (!data || !data.error) return data;
