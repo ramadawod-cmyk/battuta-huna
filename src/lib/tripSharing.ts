@@ -66,6 +66,11 @@ export function whatsappShareUrl(text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
+/** A day title without the "Day 1 —" / "اليوم 1 —" it often starts with, for places that number days themselves. */
+export function stripDayPrefix(label: string | null | undefined): string {
+  return (label || "").replace(/^\s*(day|اليوم)\s*[0-9٠-٩]+\s*[—–:\-]\s*/i, "").trim();
+}
+
 export type ShareLanguage = "en" | "ar";
 
 type PreviewDay = { label?: string | null; labelAr?: string | null; city?: string | null };
@@ -114,8 +119,7 @@ export function sharePreviewText(input: SharePreviewInput): { title: string; des
   }
   const dayLines = (input.days || [])
     .map((d, i) => {
-      // Titles often already start with "Day 1 —" or "اليوم 1 —"; the line adds its own.
-      const label = (ar ? d.labelAr || d.label : d.label)?.replace(/^\s*(day|اليوم)\s*[0-9٠-٩]+\s*[—–:\-]\s*/i, "").trim();
+      const label = stripDayPrefix(ar ? d.labelAr || d.label : d.label);
       return label ? `${ar ? "اليوم" : "Day"} ${i + 1}: ${label}` : null;
     })
     .filter(Boolean)

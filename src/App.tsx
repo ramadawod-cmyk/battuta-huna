@@ -12,6 +12,7 @@ import Auth from "./pages/Auth";
 import TripDetail from "./pages/TripDetail";
 import CustomiseTrip from "./pages/CustomiseTrip";
 import SharedTrip from "./pages/SharedTrip";
+import TripPrint from "./pages/TripPrint";
 import { useProximityNotifications } from "./lib/useProximityNotifications";
 
 // The standalone map page merged into TripDetail itself (itinerary + map side by side) -- this
@@ -29,6 +30,8 @@ export default function App() {
       <Route path="/auth" element={<Auth />} />
       <Route path="/" element={<Navigate to="/plan" replace />} />
       <Route path="/shared/:shareToken" element={<SharedTrip />} />
+      <Route path="/shared/:shareToken/print" element={<TripPrint mode="shared" />} />
+      <Route path="/trip/:tripId/print" element={<TripPrint mode="owner" />} />
 
       <Route path="/about" element={<Layout><About /></Layout>} />
       <Route path="/blog" element={<Layout><Blog /></Layout>} />
