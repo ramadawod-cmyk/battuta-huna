@@ -15,6 +15,15 @@ import { supabaseRest } from "./_shared/supabase";
 import { identifyCaller, loadOwnedTrip, ownedTripFilter, type OwnedTrip } from "./_shared/tripAccess";
 import { findChatPlaces } from "./_shared/chatPlaces";
 import { loadCatalogue, tripCities } from "./_shared/catalogue";
+import {
+  FIND_PLACE_PRICE_USD,
+  FIND_PLACE_TOOL,
+  MAX_FINDS_PER_MESSAGE,
+  loadTripCities,
+  newPlaceRow,
+  parseFoundPlaces,
+  searchPlaces,
+} from "./_shared/findPlace";
 import { attachPlaces, extractPlaceNames, splitPlaces } from "../../src/lib/chatPlaces";
 import {
   PROPOSE_EDIT_TOOL,
@@ -53,6 +62,10 @@ import type { Site, TripDay } from "../../src/lib/types";
  * undone, newest first. An edit can't be applied, or undone, once the plan has changed in some
  * other way since, so neither can overwrite a change the traveller made elsewhere.
  *
+ * New places: Battuta can search Google for a place that isn't saved (find_place, see
+ * _shared/findPlace.ts) and propose adding it. The place is saved to the catalogue (sites or
+ * activities, source "chat") when the traveller applies that edit.
+ *
  * A reply that names places is saved with the Google place IDs found for them (see
  * src/lib/chatPlaces.ts); the chat shows a Google card for each.
  */
@@ -61,9 +74,11 @@ const MAX_BODY_BYTES = 16 * 1024;
 const MODEL = SONNET;
 const MAX_TOKENS = 1000;
 const HISTORY_SHOWN = 200;
-// Battuta may correct a rejected proposal, or one that breaks the day, once or twice; the last round
-// can't call the tool.
-const MAX_ROUNDS = 3;
+// Battuta may search for a place, then propose, then correct a proposal that breaks the day; the
+// last round can't call tools. Past FINAL_ROUND_AFTER_MS the next round is the last, so the reply
+// fits in the function's 30 seconds (netlify.toml).
+const MAX_ROUNDS = 4;
+const FINAL_ROUND_AFTER_MS = 17_000;
 
 export type ChatMessageRow = {
   id: number;
@@ -75,8 +90,8 @@ export type ChatMessageRow = {
 };
 
 /** A pending edit as saved: the preview, the whole new plan, and a hash of the plan it was made from. */
-type StoredEdit = { summary: string; preview: EditPreviewItem[]; warnings?: DayWarning[]; days: TripDay[]; baseHash: string };
-type Proposal = { summary: string; preview: EditPreviewItem[]; warnings: DayWarning[]; days: TripDay[] };
+type StoredEdit = { summary: string; preview: EditPreviewItem[]; warnings?: DayWarning[]; days: TripDay[]; baseHash: string; newPlaces?: Site[] };
+type Proposal = { summary: string; preview: EditPreviewItem[]; warnings: DayWarning[]; days: TripDay[]; newPlaces: Site[] };
 
 const MESSAGE_FIELDS = "id,role,content,edit,edit_status,created_at";
 
@@ -120,6 +135,22 @@ async function setTripDays(trip: OwnedTrip, caller: { userId: string | null; dev
     "Saving the trip",
   );
   if (((await res.json()) as unknown[]).length !== 1) throw new Error("Saving the trip matched no row");
+}
+
+/**
+ * Adds the places an applied edit brought in to the catalogue, so later trips and chats can use
+ * them. A place someone saved meanwhile is left as it is. Failing here doesn't undo the edit.
+ */
+async function saveNewPlaces(places: Site[]): Promise<void> {
+  for (const place of places) {
+    const { table, row } = newPlaceRow(place);
+    try {
+      const res = await supabaseRest(`${table}?on_conflict=id`, { body: row, prefer: "resolution=ignore-duplicates,return=minimal" });
+      if (!res || !res.ok) console.warn("[trip-chat] saving a new place failed", table, res?.status, res ? (await res.text()).slice(0, 200) : "");
+    } catch (err) {
+      console.warn("[trip-chat] saving a new place failed", err instanceof Error ? err.message : err);
+    }
+  }
 }
 
 export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => {
@@ -194,6 +225,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         throw err;
       }
       const updated = await setStatus("applied");
+      await saveNewPlaces(edit.newPlaces ?? []);
       return json(200, { message: toClient(updated ?? { ...row, edit_status: "applied" }), days: edit.days, versions: await loadVersions(trip.id) }, origin);
     }
 
@@ -231,10 +263,19 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       // Battuta sees its earlier replies without their saved place cards.
       content: splitPlaces(m.content).text,
     }));
-    const catalogue: Site[] = await loadCatalogue(tripCities(trip.city)).catch((err) => {
-      console.warn("[trip-chat] catalogue unavailable", err instanceof Error ? err.message : err);
-      return [];
-    });
+    const [catalogue, cities] = await Promise.all([
+      loadCatalogue(tripCities(trip.city)).catch((err): Site[] => {
+        console.warn("[trip-chat] catalogue unavailable", err instanceof Error ? err.message : err);
+        return [];
+      }),
+      loadTripCities(tripCities(trip.city)),
+    ]);
+    const placesKey = process.env.GOOGLE_PLACES_KEY;
+    // Searching needs the Google key and a city to search in.
+    const tools = placesKey && cities.length > 0 ? [PROPOSE_EDIT_TOOL, FIND_PLACE_TOOL] : [PROPOSE_EDIT_TOOL];
+    // Places find_place returned during this message: Battuta may add any of them.
+    const found: Site[] = [];
+    let finds = 0;
     const planDays: TripDay[] = Array.isArray(trip.days) ? (trip.days as TripDay[]) : [];
     const baseRow = { device_id: deviceId, ip_hash: ipHash, trip_id: trip.id, task: "tripChat", model: MODEL };
     client ??= new Anthropic({ apiKey, timeout: 25_000, maxRetries: 0 });
@@ -252,18 +293,20 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
     const texts: string[] = [];
     let proposal: Proposal | null = null;
 
+    const sendStarted = Date.now();
     for (let round = 0; round < MAX_ROUNDS; round++) {
       const started = Date.now();
+      const lastRound = round === MAX_ROUNDS - 1 || started - sendStarted > FINAL_ROUND_AFTER_MS;
       let message: Anthropic.Message;
       try {
         message = await client.messages.create({
           model: MODEL,
           max_tokens: MAX_TOKENS,
           system,
-          tools: [PROPOSE_EDIT_TOOL],
-          tool_choice: round === MAX_ROUNDS - 1 ? { type: "none" } : { type: "auto" },
+          tools,
+          tool_choice: lastRound ? { type: "none" } : { type: "auto" },
           messages: conversation,
-        });
+        }, { timeout: Math.max(5_000, 28_000 - (started - sendStarted)) });
       } catch (err) {
         await logUsage({ ...baseRow, input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0, cost_usd: 0, duration_ms: Date.now() - started, status: "error" });
         if (err instanceof Anthropic.RateLimitError || (err instanceof Anthropic.APIError && err.status === 529)) {
@@ -294,23 +337,66 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       const toolUses = message.content.filter((block): block is Anthropic.ToolUseBlock => block.type === "tool_use");
       if (message.stop_reason !== "tool_use" || toolUses.length === 0) break;
 
-      const results: Anthropic.ToolResultBlockParam[] = toolUses.map((use) => {
+      const findPlace = async (use: Anthropic.ToolUseBlock): Promise<Anthropic.ToolResultBlockParam> => {
+        const input = (use.input ?? {}) as { query?: unknown; city?: unknown; kind?: unknown; category?: unknown };
+        const fail = (content: string): Anthropic.ToolResultBlockParam => ({ type: "tool_result", tool_use_id: use.id, content, is_error: true });
+        if (finds >= MAX_FINDS_PER_MESSAGE) return fail("No more searches for this message. Work with what you found, or ask the traveller.");
+        const query = typeof input.query === "string" ? input.query.trim().slice(0, 200) : "";
+        if (!query) return fail("Give a query.");
+        const city = cities.find((c) => typeof input.city === "string" && c.name.toLowerCase() === input.city.trim().toLowerCase()) ?? cities[0];
+        const kind = input.kind === "activity" ? "activity" : "site";
+        const category = typeof input.category === "string" && FIND_PLACE_TOOL.input_schema.properties.category.enum.includes(input.category) ? input.category : kind === "activity" ? "Food Experience" : "Sightseeing";
+        finds++;
+        const started = Date.now();
+        let places: ReturnType<typeof parseFoundPlaces>;
+        try {
+          places = parseFoundPlaces(await searchPlaces(placesKey!, query, city), city, kind, category);
+        } catch (err) {
+          console.warn("[trip-chat] find_place failed", err instanceof Error ? err.message : err);
+          await logUsage({ ...baseRow, task: "placesLookup", model: "google-places-text-search", input_tokens: 1, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0, cost_usd: FIND_PLACE_PRICE_USD, duration_ms: Date.now() - started, status: "error" });
+          return fail("The search didn't work just now. Tell the traveller you couldn't look it up and suggest trying again shortly.");
+        }
+        await logUsage({ ...baseRow, task: "placesLookup", model: "google-places-text-search", input_tokens: 1, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0, cost_usd: FIND_PLACE_PRICE_USD, duration_ms: Date.now() - started, status: "ok" });
+        for (const p of places) if (!found.some((f) => f.google_place_id === p.site.google_place_id)) found.push(p.site);
+        if (places.length === 0) return { type: "tool_result", tool_use_id: use.id, content: "Google found no open places for that search. Try different words once, or tell the traveller." };
+        return {
+          type: "tool_result",
+          tool_use_id: use.id,
+          content: [
+            `Open places Google found for "${query}" in ${city.name}:`,
+            ...places.map((p, i) => `${i + 1}. ${p.site.name}${p.type ? ` (${p.type})` : ""}, ${p.address} @ ${p.site.lat.toFixed(3)},${p.site.lng.toFixed(3)}`),
+            "Google matched your words, but it can't confirm details such as halal, prices or opening hours: say so, and suggest checking before going. To add one, use propose_edit with its name exactly as written here and fill in \"about\".",
+          ].join("\n"),
+        };
+      };
+
+      const results: Anthropic.ToolResultBlockParam[] = [];
+      for (const use of toolUses) {
+        if (use.name === FIND_PLACE_TOOL.name) {
+          results.push(await findPlace(use));
+          continue;
+        }
         const input = (use.input ?? {}) as { summary?: unknown; changes?: unknown };
         const result =
-          use.name === PROPOSE_EDIT_TOOL.name ? applyEditChanges(planDays, input.changes, catalogue) : { ok: false as const, error: "Unknown tool." };
-        if (!result.ok) return { type: "tool_result", tool_use_id: use.id, content: result.error, is_error: true };
+          use.name === PROPOSE_EDIT_TOOL.name ? applyEditChanges(planDays, input.changes, catalogue, found) : { ok: false as const, error: "Unknown tool." };
+        if (!result.ok) {
+          results.push({ type: "tool_result", tool_use_id: use.id, content: result.error, is_error: true });
+          continue;
+        }
         proposal = {
           summary: typeof input.summary === "string" ? input.summary.trim().slice(0, 300) : "",
           preview: result.preview,
           warnings: result.warnings,
           days: result.days,
+          newPlaces: result.newPlaces,
         };
         const shown = "The preview is now shown under your reply with Apply and Cancel buttons. Nothing has changed yet.";
         if (result.warnings.length === 0) {
-          return { type: "tool_result", tool_use_id: use.id, content: `${shown} The changed days still work: no overlaps, enough time to travel between stops.` };
+          results.push({ type: "tool_result", tool_use_id: use.id, content: `${shown} The changed days still work: no overlaps, enough time to travel between stops.` });
+          continue;
         }
         // The traveller sees these too, as heads-up lines under the preview.
-        return {
+        results.push({
           type: "tool_result",
           tool_use_id: use.id,
           content: [
@@ -319,8 +405,8 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
             ...result.warnings.map((w) => `- ${describeWarning(w)}`),
             "Fix it if you can: call propose_edit again with all the changes plus the fixes (for example shift the later stops, shorten one, move one to another day, or drop one). If there is no good fix, keep this proposal and tell the traveller plainly what the problem is and what they could do.",
           ].join("\n"),
-        };
-      });
+        });
+      }
       conversation.push({ role: "assistant", content: message.content }, { role: "user", content: results });
     }
 
@@ -328,7 +414,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
     const finalProposal = proposal as Proposal | null;
     const shownText = replyText || finalProposal?.summary || "";
     if (!shownText) return json(502, { error: "The AI returned no answer" }, origin);
-    const places = await findChatPlaces(names, trip, catalogue);
+    const places = await findChatPlaces(names, trip, [...catalogue, ...found]);
 
     let edit: StoredEdit | null = null;
     if (finalProposal) {
