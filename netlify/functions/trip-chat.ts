@@ -14,6 +14,7 @@ import { isAllowedOrigin } from "./_shared/origins";
 import { supabaseRest } from "./_shared/supabase";
 import { identifyCaller, loadOwnedTrip, ownedTripFilter, type OwnedTrip } from "./_shared/tripAccess";
 import { findChatPlaces } from "./_shared/chatPlaces";
+import { loadChatCounts, type ChatCounts } from "./_shared/chatCounts";
 import { loadCatalogue, tripCities } from "./_shared/catalogue";
 import {
   FIND_PLACE_PRICE_USD,
@@ -53,6 +54,7 @@ import type { Site, TripDay } from "../../src/lib/types";
  *   { action: "apply", tripId, messageId }      -> { message, days, versions }
  *   { action: "cancel", tripId, messageId }     -> { message, versions }
  *   { action: "undo", tripId }                  -> { days, versions }
+ *   (every answer also has counts: the questions asked and edits applied, see _shared/chatCounts.ts)
  *   (language: the app's language, "en" or "ar", used only when the message's own language is unclear)
  *
  * Edits: Battuta proposes a change with its propose_edit tool (src/lib/tripEdits.ts). The new plan
@@ -155,6 +157,18 @@ async function saveNewPlaces(places: Site[]): Promise<void> {
   }
 }
 
+/** What every answer carries besides its own data: the undoable edits and the chat's use so far. */
+async function chatState(tripId: string): Promise<{ versions: (number | null)[]; counts: ChatCounts | null }> {
+  const [versions, counts] = await Promise.all([
+    loadVersions(tripId),
+    loadChatCounts(tripId).catch((err) => {
+      console.warn("[trip-chat] counts unavailable", err instanceof Error ? err.message : err);
+      return null;
+    }),
+  ]);
+  return { versions, counts };
+}
+
 export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => {
   const requestStarted = Date.now();
   const origin = header(event, "origin");
@@ -179,8 +193,8 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
     if (!trip) return json(404, { error: "Trip not found" }, origin);
 
     if (body.action === "history") {
-      const [messages, versions] = await Promise.all([loadMessages(trip.id, HISTORY_SHOWN), loadVersions(trip.id)]);
-      return json(200, { messages: messages.map(toClient), versions }, origin);
+      const [messages, state] = await Promise.all([loadMessages(trip.id, HISTORY_SHOWN), chatState(trip.id)]);
+      return json(200, { messages: messages.map(toClient), ...state }, origin);
     }
 
     if (body.action === "apply" || body.action === "cancel") {
@@ -207,7 +221,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
 
       if (body.action === "cancel") {
         const updated = await setStatus("cancelled");
-        return json(200, { message: toClient(updated ?? { ...row, edit_status: "cancelled" }), versions: await loadVersions(trip.id) }, origin);
+        return json(200, { message: toClient(updated ?? { ...row, edit_status: "cancelled" }), ...(await chatState(trip.id)) }, origin);
       }
 
       if (hashDays(trip.days) !== edit.baseHash) {
@@ -229,7 +243,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       }
       const updated = await setStatus("applied");
       await saveNewPlaces(edit.newPlaces ?? []);
-      return json(200, { message: toClient(updated ?? { ...row, edit_status: "applied" }), days: edit.days, versions: await loadVersions(trip.id) }, origin);
+      return json(200, { message: toClient(updated ?? { ...row, edit_status: "applied" }), days: edit.days, ...(await chatState(trip.id)) }, origin);
     }
 
     if (body.action === "undo") {
@@ -245,7 +259,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       }
       await setTripDays(trip, caller, latest.days);
       await rest(`trip_versions?id=eq.${latest.id}`, { method: "DELETE" }, "Removing the undone version");
-      return json(200, { days: latest.days, versions: await loadVersions(trip.id) }, origin);
+      return json(200, { days: latest.days, ...(await chatState(trip.id)) }, origin);
     }
 
     if (body.action !== "send") return json(400, { error: "Unknown action" }, origin);
@@ -451,7 +465,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       "Saving messages",
     );
     const messages = ((await saved.json()) as ChatMessageRow[]).map(toClient);
-    return json(200, { messages, versions: await loadVersions(trip.id) }, origin);
+    return json(200, { messages, ...(await chatState(trip.id)) }, origin);
   } catch (err) {
     console.error("[trip-chat] error", err instanceof Error ? err.message : err);
     return json(500, { error: "Something went wrong, please try again" }, origin);
