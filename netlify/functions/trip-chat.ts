@@ -77,7 +77,7 @@ const HISTORY_SHOWN = 200;
 // Battuta may search for a place, then propose, then correct a proposal that breaks the day; the
 // last round can't call tools. Past FINAL_ROUND_AFTER_MS the next round is the last, so the reply
 // fits in the function's 30 seconds (netlify.toml).
-const MAX_ROUNDS = 4;
+const MAX_ROUNDS = 5;
 const FINAL_ROUND_AFTER_MS = 17_000;
 
 export type ChatMessageRow = {
@@ -409,7 +409,16 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
           ].join("\n"),
         });
       }
-      conversation.push({ role: "assistant", content: message.content }, { role: "user", content: results });
+      // The next round can't use tools: say so, or Battuta may stop with almost nothing to show.
+      const nextIsLast = round + 1 === MAX_ROUNDS - 1 || Date.now() - sendStarted > FINAL_ROUND_AFTER_MS;
+      const content: (Anthropic.ToolResultBlockParam | Anthropic.TextBlockParam)[] = [...results];
+      if (nextIsLast) {
+        content.push({
+          type: "text",
+          text: "No more tool calls now. Write your reply to the traveller: what you proposed and why, that they can tap Apply, and any problem the last result reported.",
+        });
+      }
+      conversation.push({ role: "assistant", content: message.content }, { role: "user", content });
     }
 
     const { text: replyText, names } = extractPlaceNames(texts.join("\n\n"));
