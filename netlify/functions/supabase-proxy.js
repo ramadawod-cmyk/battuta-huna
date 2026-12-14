@@ -1,4 +1,7 @@
 const https = require('https');
+const crypto = require('crypto');
+const { isShareToken, monthYearOnly, sharePreviewText } = require('../../src/lib/tripSharing');
+const { slugify } = require('../../src/lib/slug');
 
 // Database access uses the server-only service role key, which bypasses Row-Level Security -- so the
 // tables can deny the public anon key entirely. Falls back to the anon key while
@@ -53,6 +56,24 @@ function request(method, path, body, prefer) {
     if (payload) req.write(payload);
     req.end();
   });
+}
+
+// The share fields the planner sees, and which only updateSharing may change.
+const SHARE_FIELDS = ['share_token', 'is_public', 'share_show_dates', 'share_planner_name', 'share_language'];
+
+// What a shared trip's page gets. Never the owner's device id or account, never the trip id (the
+// share key stands in for it), and the exact dates only when the planner chose to show them.
+const PUBLIC_TRIP_FIELDS = 'city,dates,duration,group_type,pace,budget,days,weather_tip,weather_tip_ar,status,created_at,share_show_dates,share_planner_name,share_language';
+
+function newShareToken() {
+  return crypto.randomBytes(16).toString('base64url');
+}
+
+// The name the planner typed for "planned by": no control or markup characters, 40 at most.
+function cleanPlannerName(value) {
+  if (typeof value !== 'string') return null;
+  const name = value.replace(/[\u0000-\u001f<>"`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40).trim();
+  return name || null;
 }
 
 // Every value interpolated into a PostgREST query string goes through this. Without it, a value
@@ -111,14 +132,20 @@ function authFailure(auth, headers) {
 //
 // Verifies the caller, then applies a write to one trip they own. Replies 404 when no trip matched
 // (not theirs, or gone), instead of reporting success for a write that changed nothing.
-async function writeOwnTrip(event, headers, deviceId, tripId, method, body) {
-  if (!tripId || typeof tripId !== 'string') return { statusCode: 400, headers, body: JSON.stringify({ error: 'tripId required' }) };
+async function ownTripQuery(event, headers, deviceId, tripId) {
+  if (!tripId || typeof tripId !== 'string') return { fail: { statusCode: 400, headers, body: JSON.stringify({ error: 'tripId required' }) } };
   const auth = await verifyUser(event);
   const authFail = authFailure(auth, headers);
-  if (authFail) return authFail;
+  if (authFail) return { fail: authFail };
   const guestTrip = `and(auth_user_id.is.null,user_id.eq.${enc(deviceId)})`;
   const filter = auth.userId ? `or=(auth_user_id.eq.${enc(auth.userId)},${guestTrip})` : `or=(${guestTrip})`;
-  const res = await request(method, `/rest/v1/trips?id=eq.${enc(tripId)}&${filter}`, body);
+  return { path: `/rest/v1/trips?id=eq.${enc(tripId)}&${filter}` };
+}
+
+async function writeOwnTrip(event, headers, deviceId, tripId, method, body) {
+  const own = await ownTripQuery(event, headers, deviceId, tripId);
+  if (own.fail) return own.fail;
+  const res = await request(method, own.path, body);
   if (res.status < 300 && Array.isArray(res.body) && res.body.length === 0) {
     return { statusCode: 404, headers, body: JSON.stringify({ error: 'Trip not found' }) };
   }
@@ -349,7 +376,7 @@ async function handle(event) {
       const auth = await verifyUser(event);
       const authFail = authFailure(auth, headers);
       if (authFail) return authFail;
-      const { id, is_public, ...tripFields } = data.trip || {};
+      const { id, is_public, share_token, share_show_dates, share_planner_name, share_language, ...tripFields } = data.trip || {};
       const trip = { ...tripFields, user_id: deviceId, auth_user_id: auth.userId || null, status: 'planning' };
       const res = await request('POST', '/rest/v1/trips', trip);
       return { statusCode: 200, headers, body: JSON.stringify(res.body) };
@@ -372,22 +399,63 @@ async function handle(event) {
       return { statusCode: 200, headers, body: JSON.stringify({ updated: true }) };
     }
 
-    // ── SET TRIP VISIBILITY (public share toggle) ────
-    if (action === 'setTripVisibility') {
-      const { tripId, isPublic } = data;
-      const fail = await writeOwnTrip(event, headers, deviceId, tripId, 'PATCH', { is_public: !!isPublic });
-      if (fail) return fail;
-      return { statusCode: 200, headers, body: JSON.stringify({ updated: true }) };
+    // ── UPDATE SHARING (planner only) ─────────────────
+    // { tripId, isPublic?, showDates?, plannerName?, language?, ensureKey? } -> { sharing }
+    // Any call except turning sharing off gives the trip a share key if it has none, so the share
+    // panel can show the link before anything is sent. Turning sharing off clears the key: the old
+    // link stops working for good, and sharing again makes a new one.
+    if (action === 'updateSharing') {
+      const { tripId, isPublic, showDates, plannerName, language } = data || {};
+      const own = await ownTripQuery(event, headers, deviceId, tripId);
+      if (own.fail) return own.fail;
+      const patch = {};
+      if (typeof isPublic === 'boolean') patch.is_public = isPublic;
+      if (isPublic === false) patch.share_token = null;
+      if (typeof showDates === 'boolean') patch.share_show_dates = showDates;
+      if (plannerName !== undefined) patch.share_planner_name = cleanPlannerName(plannerName);
+      if (language === 'en' || language === 'ar') patch.share_language = language;
+      if (isPublic !== false) {
+        // Only fills an empty key, so a link already sent keeps working.
+        await request('PATCH', `${own.path}&share_token=is.null`, { share_token: newShareToken() });
+      }
+      const res = Object.keys(patch).length > 0
+        ? await request('PATCH', own.path, patch)
+        : await request('GET', `${own.path}&select=${SHARE_FIELDS.join(',')}`);
+      const row = Array.isArray(res.body) ? res.body[0] : null;
+      if (!row) return { statusCode: 404, headers, body: JSON.stringify({ error: 'Trip not found' }) };
+      const sharing = Object.fromEntries(SHARE_FIELDS.map((f) => [f, row[f] ?? null]));
+      return { statusCode: 200, headers, body: JSON.stringify({ sharing }) };
     }
 
     // ── GET PUBLIC TRIP (read-only share view) ───────
-    // Scoped to is_public=eq.true so a private or nonexistent trip both return nothing -- probing
-    // random ids reveals no information about whether a trip exists at all.
+    // By share key, and only while sharing is on, so a private, unshared or nonexistent trip all
+    // return nothing alike. Returns only PUBLIC_TRIP_FIELDS.
     if (action === 'getPublicTrip') {
-      const { tripId } = data;
-      const res = await request('GET', `/rest/v1/trips?id=eq.${enc(tripId)}&is_public=eq.true&select=*`);
-      const rows = res.body;
-      return { statusCode: 200, headers, body: JSON.stringify(rows?.[0] || null) };
+      const { shareToken } = data || {};
+      if (!isShareToken(shareToken)) return { statusCode: 200, headers, body: 'null' };
+      const res = await request('GET', `/rest/v1/trips?share_token=eq.${enc(shareToken)}&is_public=eq.true&select=${PUBLIC_TRIP_FIELDS}`);
+      const trip = Array.isArray(res.body) ? res.body[0] : null;
+      if (!trip) return { statusCode: 200, headers, body: 'null' };
+      if (!trip.share_show_dates) trip.dates = monthYearOnly(trip.dates);
+      return { statusCode: 200, headers, body: JSON.stringify(trip) };
+    }
+
+    // ── GET SHARE PREVIEW (link previews) ─────────────
+    // The title, description and image WhatsApp and iMessage show for a shared link, in the language
+    // the planner shared it in. Read by netlify/edge-functions/shared-trip-preview.ts.
+    if (action === 'getSharePreview') {
+      const { shareToken } = data || {};
+      if (!isShareToken(shareToken)) return { statusCode: 200, headers, body: 'null' };
+      const res = await request('GET', `/rest/v1/trips?share_token=eq.${enc(shareToken)}&is_public=eq.true&select=city,duration,days,share_planner_name,share_language`);
+      const trip = Array.isArray(res.body) ? res.body[0] : null;
+      if (!trip) return { statusCode: 200, headers, body: 'null' };
+      const days = Array.isArray(trip.days) ? trip.days : [];
+      const cityId = days.find((d) => d && d.cityId)?.cityId || slugify(trip.city || '');
+      const hero = cityId ? await request('GET', `/rest/v1/cities?id=eq.${enc(cityId)}&select=hero_image_url`) : null;
+      const image = (Array.isArray(hero?.body) && hero.body[0]?.hero_image_url) || null;
+      const language = trip.share_language === 'ar' ? 'ar' : 'en';
+      const text = sharePreviewText({ city: trip.city, duration: trip.duration, days, plannerName: trip.share_planner_name, language });
+      return { statusCode: 200, headers, body: JSON.stringify({ ...text, image, language }) };
     }
 
     // ── GET TRIPS ────────────────────────────────────
@@ -414,7 +482,7 @@ async function handle(event) {
       const auth = await verifyUser(event);
       const authFail = authFailure(auth, headers);
       if (authFail) return authFail;
-      const { id, is_public, ...tripFields } = data.trip || {};
+      const { id, is_public, share_token, share_show_dates, share_planner_name, share_language, ...tripFields } = data.trip || {};
       const trip = { ...tripFields, user_id: deviceId, auth_user_id: auth.userId || null };
       const res = await request('POST', '/rest/v1/trips', trip);
       return { statusCode: 200, headers, body: JSON.stringify(res.body) };

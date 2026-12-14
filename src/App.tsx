@@ -28,7 +28,7 @@ export default function App() {
     <Routes>
       <Route path="/auth" element={<Auth />} />
       <Route path="/" element={<Navigate to="/plan" replace />} />
-      <Route path="/shared/:tripId" element={<SharedTrip />} />
+      <Route path="/shared/:shareToken" element={<SharedTrip />} />
 
       <Route path="/about" element={<Layout><About /></Layout>} />
       <Route path="/blog" element={<Layout><Blog /></Layout>} />
