@@ -126,6 +126,8 @@ export type TripChatResponse = {
   message?: TripChatMessage;
   days?: TripDay[];
   versions?: (number | null)[];
+  /** The chat's use so far: questions asked and edits applied (an undone edit still counts). For the free allowance in M4. */
+  counts?: { questions: number; edits: number } | null;
 };
 
 /** A trip chat request the server refused. `code` is "rate_limited" or "ai_busy" when known. */
