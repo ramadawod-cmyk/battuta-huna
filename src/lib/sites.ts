@@ -1,36 +1,16 @@
 import { aiTask, db } from "./api";
-import { cityAlreadyGenerated, markCityGenerated } from "./cityGeneration";
+import { cityAlreadyGenerated } from "./cityGeneration";
+import { generateCityPlaces } from "./generationJobs";
+import { extractJsonArray, type GeneratedPoi } from "./poiRows";
 import type { PoiFocusMode } from "./ai/tasks";
-import { CATEGORIES, normalizeCategory } from "./categories";
-import { slugify, haversineMeters } from "./geo";
+import { normalizeCategory } from "./categories";
 import { track } from "./analytics";
-import { nearTheCity, newPlacesOnly } from "./placeMatching";
-import { locateWithGoogle } from "./googlePlaces";
 import type { Site } from "./types";
 
-export type GeneratedPoi = {
-  name: string;
-  nameAr: string;
-  category: string;
-  tags: string[];
-  description: string;
-  descriptionAr: string;
-  lat: number;
-  lng: number;
-  mustSee?: boolean;
-  durationMinutes?: number;
-};
+// Shared with the place-generation job (poiRows.ts); sitesPreview.ts still builds rows here.
+export { buildSiteRow, isNearDuplicate, NEAR_DUPLICATE_METERS, type GeneratedPoi } from "./poiRows";
 
-function extractJsonArray(text: string): unknown[] {
-  const start = text.indexOf("[");
-  const end = text.lastIndexOf("]");
-  if (start === -1 || end === -1 || end < start) {
-    throw new Error("AI response did not contain a JSON array");
-  }
-  return JSON.parse(text.slice(start, end + 1));
-}
-
-// Netlify Functions hard-cap synchronous execution at 10s on this project's plan, regardless of
+// For the small in-browser batches sitesPreview.ts still makes. Netlify Functions hard-cap synchronous execution at 10s on this project's plan, regardless of
 // the 30s configured in netlify.toml (that setting only takes effect on paid plans). Batches of 4
 // measured ~7s under the original 6-field POI schema — but asking each POI for mustSee and
 // durationMinutes too (more output per item) pushed that toward 6.4-7.3s, and a real Paris
@@ -39,12 +19,6 @@ function extractJsonArray(text: string): unknown[] {
 // against the Anthropic API with the current (8-field) schema: 3-item batches ran 5.7-7.2s (still
 // too close to the cap for comfort), 2-item batches ran a consistent 3.6-4.0s — a real margin.
 export const BATCH_SIZE = 2;
-const BATCH_COUNT = 12;
-// Independent parallel batches can't see each other's picks, so the same landmark sometimes comes
-// back twice under different names (e.g. "Notre-Dame Cathedral" and "Cathédrale Notre-Dame de
-// Paris" from two different batches, at effectively identical coordinates) — exact-name dedup
-// alone misses that. Treat two POIs within this radius of each other as the same place.
-export const NEAR_DUPLICATE_METERS = 150;
 
 /** One batch of places: a category's highlights or hidden gems, or (`focus: "top"`, no category) the city's top sights. */
 export async function generatePoiBatch(
@@ -57,75 +31,6 @@ export async function generatePoiBatch(
   const text = await aiTask("poiBatch", { city: cityName, country: countryName, focus, category, count });
   const pois = extractJsonArray(text) as GeneratedPoi[];
   return pois.map((poi) => ({ ...poi, category: normalizeCategory(poi.category) }));
-}
-
-export function isNearDuplicate(poi: { lat: number; lng: number }, against: { lat: number; lng: number }[]): boolean {
-  return against.some((p) => haversineMeters(p.lat, p.lng, poi.lat, poi.lng) < NEAR_DUPLICATE_METERS);
-}
-
-/** `avoid` lets a top-up generation skip places the city already has cached, by name and by location. */
-async function generatePois(
-  cityName: string,
-  countryName: string,
-  avoid: Site[] = [],
-): Promise<{ pois: GeneratedPoi[]; failedBatches: number }> {
-  // Independent batches told only "focus on best-known highlights" converge hard on the same
-  // handful of iconic landmarks (verified: 3 separate asks for "top Paris spots" came back nearly
-  // identical) -- that's how the same place ends up generated twice under two different batches.
-  // Scoping each batch to one category removes that collision path structurally: two batches can
-  // only produce the same place if they're assigned the same category, not any of the 12.
-  const batches = Array.from({ length: BATCH_COUNT }, (_, i) => {
-    const category = CATEGORIES[i % CATEGORIES.length];
-    // A category's second occurrence leans hidden-gem so it doesn't just double down on the same
-    // obvious pick as its first occurrence -- keeps the "at least 30% hidden gems" intent without
-    // a separate quota calculation (4 of 8 categories repeat once in 12 batches = 4/12 ≈ 33%).
-    const isRepeat = i >= CATEGORIES.length;
-    return generatePoiBatch(cityName, countryName, isRepeat ? "hiddenGem" : "highlights", category, BATCH_SIZE);
-  });
-
-  const results = await Promise.allSettled(batches);
-  const failedBatches = results.filter((r) => r.status === "rejected").length;
-  const seenNames = new Set<string>(avoid.map((s) => s.name.toLowerCase()));
-  const accepted: GeneratedPoi[] = [];
-  for (const result of results) {
-    if (result.status !== "fulfilled") continue;
-    for (const poi of result.value) {
-      const key = poi.name.toLowerCase();
-      if (seenNames.has(key)) continue;
-      if (isNearDuplicate(poi, avoid) || isNearDuplicate(poi, accepted)) continue;
-      seenNames.add(key);
-      accepted.push(poi);
-    }
-  }
-  if (accepted.length === 0 && avoid.length === 0) {
-    throw new Error("Couldn't generate any points of interest for this city.");
-  }
-  return { pois: accepted, failedBatches };
-}
-
-// More failed batches than this (a rate limit or an outage mid-city) and the pass doesn't count:
-// the city isn't marked generated, so the next visit or pre-generation run tries again.
-const MAX_FAILED_POI_BATCHES = 3;
-
-/** Maps one AI-generated POI into the row shape `upsertSites` expects, shared by the full cold-start generator and the lightweight preview generator so both populate the exact same table the exact same way. */
-export function buildSiteRow(cityId: string, cityName: string, poi: GeneratedPoi) {
-  return {
-    id: `${cityId}-${slugify(poi.name)}`,
-    city_id: cityId,
-    name: poi.name,
-    name_ar: poi.nameAr || null,
-    category: poi.category,
-    tags: poi.tags,
-    description: poi.description,
-    description_ar: poi.descriptionAr || null,
-    lat: poi.lat,
-    lng: poi.lng,
-    map_url: `https://maps.google.com/?q=${encodeURIComponent(poi.name + ", " + cityName)}`,
-    source: "ai",
-    review_status: "ai_complete",
-    must_see: poi.mustSee ?? false,
-    duration_minutes: poi.durationMinutes ?? null,
-  };
 }
 
 // Below this many cached places, a multi-day trip runs out of candidates partway through and later
@@ -158,19 +63,14 @@ export async function ensureCitySites(
     return existing.map((site) => ({ ...site, category: normalizeCategory(site.category) }));
   }
 
-  await db("upsertCountry", { country: { id: countryId, name: countryName } });
-  await db("upsertCity", { city: { id: cityId, name: cityName, country_id: countryId } });
-
   try {
-    const { pois, failedBatches } = await generatePois(cityName, countryName, existing);
-    const rows = pois.map((poi) => buildSiteRow(cityId, cityName, poi) as Site);
-    // Google lookups cost money, so they only run on places that survive the AI-coordinate checks;
-    // the distance check runs again on Google's coordinates, which can show a place is elsewhere.
-    const located = await locateWithGoogle(newPlacesOnly(nearTheCity(rows, existing), existing), cityName, countryName, existing);
-    const newSites = nearTheCity(located, existing);
-
-    if (newSites.length > 0) await db("upsertSites", { sites: newSites });
-    if (failedBatches <= MAX_FAILED_POI_BATCHES) await markCityGenerated(cityId, "sites");
+    // Generated on the server as a background job, in one AI call so the list has no repeats; the
+    // job then checks the places on Google and saves them (netlify/functions/city-places-*.ts).
+    await generateCityPlaces({ cityId, city: cityName, countryId, country: countryName });
+    const all: Site[] = (await db("getSites", { cityId })) || [];
+    const known = new Set(existing.map((s) => s.id));
+    const newSites = all.filter((s) => !known.has(s.id));
+    if (all.length === 0) throw new Error("Couldn't generate any points of interest for this city.");
     if (existing.length > 0) {
       backfillSiteMeta(cityId, cityName, existing);
       backfillSiteTranslations(cityId, cityName, existing);
@@ -182,7 +82,7 @@ export async function ensureCitySites(
       place_count: existing.length + newSites.length,
       topped_up: existing.length > 0,
     });
-    return [...existing, ...newSites] as Site[];
+    return all.map((site) => ({ ...site, category: normalizeCategory(site.category) }));
   } catch (err) {
     track("New City Cold Start", {
       city_id: cityId,

@@ -1,4 +1,4 @@
-import { haversineMeters } from "./geo";
+import { haversineMeters } from "./distance";
 import type { Site } from "./types";
 
 /*
