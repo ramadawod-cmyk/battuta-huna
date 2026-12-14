@@ -1,4 +1,5 @@
 import { aiTask, db } from "./api";
+import { isOffline, offlineTips } from "./offlineTrips";
 import { TIP_CATEGORIES, arabicKey } from "./tipCategories";
 
 export { TIP_CATEGORIES, arabicKey };
@@ -32,6 +33,8 @@ const MAX_MISSING_TIP_SECTIONS = 2;
  * city if present, otherwise AI-generate a fresh set (one category per parallel call) and persist.
  */
 export async function ensureCityTips(cityId: string, cityName: string): Promise<CityTips | null> {
+  // Without a connection, use the guide kept with a trip saved for offline.
+  if (isOffline()) return offlineTips(cityId);
   const existing: { tips: CityTips | null; country_id: string | null } | null = await db("getCityTips", { cityId });
   if (existing?.tips && Object.keys(existing.tips).length > 0) {
     backfillTipsTranslations(cityId, cityName, existing.tips);

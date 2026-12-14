@@ -33,6 +33,20 @@ export default defineConfig({
         navigateFallback: '/index.html',
         runtimeCaching: [
           {
+            // Place and city pictures, kept so trips saved for offline show them (src/lib/offlineTrips.ts).
+            // Before the functions rule below: these proxied pictures never change for a given address.
+            urlPattern: ({ url }) =>
+              (url.pathname === '/.netlify/functions/wiki-image' && url.searchParams.has('img')) ||
+              url.hostname === 'images.unsplash.com' ||
+              url.hostname === 'upload.wikimedia.org',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'place-images',
+              expiration: { maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 60 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
             // App data (Supabase/AI/Wikimedia proxies) must always be fresh — never serve stale trip/site data from cache.
             urlPattern: /\/\.netlify\/functions\//,
             handler: 'NetworkOnly',

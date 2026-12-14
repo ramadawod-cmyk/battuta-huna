@@ -9,6 +9,7 @@ import { slugify } from "../lib/geo";
 import { buildViatorSearchUrl } from "../lib/viator";
 import { useTranslation } from "../lib/LanguageContext";
 import { track } from "../lib/analytics";
+import { isOffline, offlineSite } from "../lib/offlineTrips";
 import type { Activity, Site, TripSlot } from "../lib/types";
 
 // Paused (2026-09-13) pending a UX rethink on how/where the Viator CTA should actually appear --
@@ -61,7 +62,10 @@ export default function SiteDetailModal({ siteName, cityId, cityName, source, fa
     track("Site Viewed", { name: siteName, source });
     setLoading(true);
     db("getSite", { name: siteName, cityId })
+      // Without a connection, a trip saved for offline has its places' details (offlineTrips.ts).
+      .catch(() => null)
       .then((siteResult: Site | null) => {
+        if (!siteResult && isOffline()) return offlineSite(siteName, cityId);
         if (siteResult) return { ...siteResult, category: normalizeCategory(siteResult.category) };
         // An itinerary slot can come from the activities table too (a bar crawl, a market, etc.)
         // -- getSite only ever checks sites, so a stop built from an activity would otherwise
