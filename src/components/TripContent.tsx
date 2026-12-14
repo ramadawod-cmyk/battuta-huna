@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { Map } from "lucide-react";
 import swapIcon from "../assets/trip-detail/swap-icon.svg";
 import { formatDuration } from "../lib/categories";
 import { GUIDE_ACCENT_CLASSES, GUIDE_META } from "../lib/guideMeta";
 import { useTranslation } from "../lib/LanguageContext";
 import { useWikiThumbnail } from "../lib/useWikiThumbnail";
+import ImagePlaceholder from "./ImagePlaceholder";
 import { track } from "../lib/analytics";
 import { legsFromDays, tripDestinations } from "../lib/trips";
 import { arabicKey, TIP_CATEGORIES, type CityTips } from "../lib/cityTips";
@@ -26,6 +28,7 @@ function ItinerarySlotRow({
   // see useWikiThumbnail) when the slot predates that or nothing was ever found for it.
   const liveImageUrl = useWikiThumbnail(slot.imageUrl ? null : slot.name);
   const imageUrl = slot.imageUrl || liveImageUrl;
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const name = language === "ar" && slot.nameAr ? slot.nameAr : slot.name;
   const description = language === "ar" && slot.descriptionAr ? slot.descriptionAr : slot.description;
   return (
@@ -38,7 +41,11 @@ function ItinerarySlotRow({
       </div>
       <button onClick={onViewDetails} className="flex items-start gap-[16px] flex-1 min-w-0 text-start">
         <div className="size-[56px] shrink-0 rounded-[12px] bg-surface-lavender overflow-hidden">
-          {imageUrl && <img src={imageUrl} alt="" className="size-full object-cover" />}
+          {imageUrl && imageUrl !== failedUrl ? (
+            <img src={imageUrl} alt="" onError={() => setFailedUrl(imageUrl)} className="size-full object-cover" />
+          ) : (
+            <ImagePlaceholder category={slot.category} kind={slot.kind} />
+          )}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-[8px]">

@@ -86,7 +86,7 @@ function TripMapMarker({
   const ownCard = (
     <div className="flex items-center gap-[10px] p-[2px]">
       <div className="bg-surface-lavender rounded-[10px] size-[48px] shrink-0 overflow-hidden">
-        {imageUrl ? <img src={imageUrl} alt="" className="size-full object-cover" /> : <ImagePlaceholder />}
+        {imageUrl ? <img src={imageUrl} alt="" className="size-full object-cover" /> : <ImagePlaceholder category={slot.category} kind={slot.kind} />}
       </div>
       <p className="font-heading font-semibold text-[13px] text-text-primary max-w-[140px] leading-tight">
         {name}

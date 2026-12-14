@@ -40,6 +40,7 @@ function SuggestionCard({
   subtitle,
   category,
   categoryAccent = "purple",
+  pictureCategory,
   tags = [],
   actionLabel,
   onClick,
@@ -49,6 +50,8 @@ function SuggestionCard({
   subtitle: string;
   category?: string;
   categoryAccent?: CategoryAccent;
+  /** The stored category, for the picture shown when there is no photo. */
+  pictureCategory?: string;
   tags?: SuggestionTag[];
   // Defaults to "View more" (for sites); destination suggestions override this to "Plan trip".
   actionLabel?: string;
@@ -62,7 +65,7 @@ function SuggestionCard({
           {imageUrl ? (
             <img src={imageUrl} alt="" className="size-full object-cover" />
           ) : (
-            <ImagePlaceholder />
+            <ImagePlaceholder category={pictureCategory} />
           )}
         </div>
         <div className="min-w-0 flex-1 flex flex-col">
@@ -175,6 +178,7 @@ function SiteCard({
       title={title}
       subtitle={subtitle}
       category={t(CATEGORY_LABEL_KEYS[category]).toUpperCase()}
+      pictureCategory={category}
       categoryAccent={CATEGORY_ACCENTS[category]}
       tags={normalizeSuggestionTags(site.tags)}
       onClick={onClick}

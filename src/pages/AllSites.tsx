@@ -27,6 +27,8 @@ function AllSitesListItemWithImage({ site, onClick }: { site: Site; onClick: () 
       description={description}
       className="max-w-none"
       imageUrl={site.image_url || imageUrl}
+      pictureCategory={site.category}
+      pictureKind={site.kind}
       onClick={onClick}
     />
   );

@@ -46,6 +46,8 @@ function PoiCardWithImage({
       category={t(CATEGORY_LABEL_KEYS[normalizeCategory(site.category)]).toUpperCase()}
       description={description}
       imageUrl={site.image_url || imageUrl}
+      pictureCategory={site.category}
+      pictureKind={site.kind}
       categoryAccent={CATEGORY_ACCENTS[normalizeCategory(site.category)]}
       onClick={onClick}
     />
