@@ -5,6 +5,9 @@ import type { CategoryAccent } from "../lib/categories";
 
 type PoiCardProps = {
   name: string;
+  /** The stored category (not the translated label), for the picture shown when there is no photo. */
+  pictureCategory?: string;
+  pictureKind?: "site" | "activity";
   distance: string;
   category: string;
   description: string;
@@ -28,6 +31,8 @@ export default function PoiCard({
   description,
   className = "",
   imageUrl,
+  pictureCategory,
+  pictureKind,
   categoryAccent = "purple",
   onClick,
 }: PoiCardProps) {
@@ -45,7 +50,7 @@ export default function PoiCard({
               className="size-full object-cover"
             />
           ) : (
-            <ImagePlaceholder />
+            <ImagePlaceholder category={pictureCategory} kind={pictureKind} />
           )}
         </div>
         {/* pe-8 reserves room for a future top-right action (like/more) button, not added yet */}

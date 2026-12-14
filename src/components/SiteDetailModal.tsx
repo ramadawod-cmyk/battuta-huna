@@ -192,7 +192,7 @@ export default function SiteDetailModal({ siteName, cityId, cityName, source, fa
                     className="size-full object-cover"
                   />
                 ) : (
-                  <ImagePlaceholder />
+                  <ImagePlaceholder category={site.category} kind={site.kind} />
                 )}
                 {photos.length > 1 && (
                   <>

@@ -1,14 +1,18 @@
 import type { AiTaskName } from "./ai/tasks";
 import { getDeviceId } from "./device";
 import { clearSession, getSession, setSession } from "./sessionStore";
+import type { DayWarning, EditPreviewItem } from "./tripEdits";
+import type { TripDay } from "./types";
 
 type JsonBody = Record<string, unknown> | unknown[] | null;
 
 class HttpError extends Error {
   readonly status: number;
-  constructor(message: string, status: number) {
+  readonly code: string | null;
+  constructor(message: string, status: number, code: string | null = null) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -24,7 +28,7 @@ async function postJson(url: string, body: JsonBody, extraHeaders?: Record<strin
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new HttpError(data?.error || `Request to ${url} failed with status ${res.status}`, res.status);
+    throw new HttpError(data?.error || `Request to ${url} failed with status ${res.status}`, res.status, data?.code ?? null);
   }
   return data;
 }
@@ -84,16 +88,70 @@ function authHeader(): Record<string, string> {
  * signed-in user's access token (the server verifies it; it never trusts a user id in the body),
  * and transparently refreshes an expired token once before giving up.
  */
-export async function db(action: string, data: Record<string, unknown> = {}): Promise<any> {
-  const url = "/.netlify/functions/supabase-proxy";
+export function db(action: string, data: Record<string, unknown> = {}): Promise<any> {
+  return signedInPost("/.netlify/functions/supabase-proxy", { action, data });
+}
+
+/** POST with the device id and the signed-in user's token, refreshing an expired token once. */
+async function signedInPost(url: string, body: JsonBody): Promise<any> {
   try {
-    return await postJson(url, { action, data }, authHeader());
+    return await postJson(url, body, authHeader());
   } catch (err) {
     if (!(err instanceof HttpError) || err.status !== 401) throw err;
     const result = await refreshSession();
     if (result === "expired") throw new Error("Your sign-in has expired. Please sign in again.");
     if (result === "unavailable") throw new Error("Couldn't reach the server. Please try again.");
-    return postJson(url, { action, data }, authHeader());
+    return postJson(url, body, authHeader());
+  }
+}
+
+export type TripChatMessage = {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  edit: TripChatEdit | null;
+  edit_status: "pending" | "applied" | "cancelled" | null;
+  created_at: string;
+};
+
+/** A change Battuta proposed, as the preview shows it (see src/lib/tripEdits.ts). */
+export type TripChatEdit = { summary: string; preview: EditPreviewItem[]; warnings?: DayWarning[] };
+
+/**
+ * What the trip chat answers. `versions`: the message ids of applied edits that can still be
+ * undone, newest first. `days`: the trip's plan after an apply or undo.
+ */
+export type TripChatResponse = {
+  messages?: TripChatMessage[];
+  message?: TripChatMessage;
+  days?: TripDay[];
+  versions?: (number | null)[];
+  /** The chat's use so far: questions asked and edits applied (an undone edit still counts). For the free allowance in M4. */
+  counts?: { questions: number; edits: number } | null;
+};
+
+/** A trip chat request the server refused. `code` is "rate_limited" or "ai_busy" when known. */
+export class TripChatError extends Error {
+  readonly status: number;
+  readonly code: string | null;
+  constructor(message: string, status: number, code: string | null) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/** The trip chat (netlify/functions/trip-chat.ts): only the trip's owner can read or add to it. */
+export async function tripChat(
+  action: "history" | "send" | "apply" | "cancel" | "undo",
+  tripId: string,
+  extra: { text?: string; language?: "en" | "ar"; messageId?: number } = {},
+): Promise<TripChatResponse> {
+  try {
+    return await signedInPost("/.netlify/functions/trip-chat", { action, tripId, ...extra });
+  } catch (err) {
+    if (err instanceof HttpError) throw new TripChatError(err.message, err.status, err.code);
+    throw err;
   }
 }
 
@@ -147,15 +205,20 @@ export type WikiImage = {
   attribution: string;
 };
 
-/** Wikimedia image lookup — single thumbnail by title, or up to 5 by search. */
+/** Wikimedia image lookup — single thumbnail by title, or up to 5 by search. Throws when Wikimedia is unavailable, so callers can try again rather than treat it as "no image". */
+/** Bumped to skip lookups browsers cached before failures stopped being cached (Dec 2026). */
+const WIKI_IMAGE_VERSION = 2;
+
 export async function wikiImageByTitle(title: string): Promise<{ url: string; title: string } | null> {
-  const res = await fetch(`/.netlify/functions/wiki-image?title=${encodeURIComponent(title)}`);
+  const res = await fetch(`/.netlify/functions/wiki-image?title=${encodeURIComponent(title)}&v=${WIKI_IMAGE_VERSION}`);
+  if (res.status >= 500) throw new Error("Image lookup unavailable");
   if (!res.ok) return null;
   return res.json();
 }
 
 export async function wikiImagesBySearch(search: string): Promise<WikiImage[]> {
-  const res = await fetch(`/.netlify/functions/wiki-image?search=${encodeURIComponent(search)}`);
+  const res = await fetch(`/.netlify/functions/wiki-image?search=${encodeURIComponent(search)}&v=${WIKI_IMAGE_VERSION}`);
+  if (res.status >= 500) throw new Error("Image lookup unavailable");
   if (!res.ok) return [];
   const data = await res.json();
   return data.images || [];
