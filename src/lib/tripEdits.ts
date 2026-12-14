@@ -46,7 +46,8 @@ export type DayWarning =
   | { kind: "late"; day: number; name: string; endTime: string };
 
 export type EditResult =
-  | { ok: true; days: TripDay[]; preview: EditPreviewItem[]; warnings: DayWarning[] }
+  // newPlaces: places found with find_place that this edit adds, to save when it is applied.
+  | { ok: true; days: TripDay[]; preview: EditPreviewItem[]; warnings: DayWarning[]; newPlaces: Site[] }
   | { ok: false; error: string };
 
 // A day should end by 11 PM; a few minutes either way are not worth a warning.
@@ -130,11 +131,22 @@ export const PROPOSE_EDIT_TOOL = {
               type: "string",
               enum: ["remove", "move", "retime", "add", "replace"],
               description:
-                "remove: take a stop off a day. move: move a stop to another day (toDay), optionally at a new time. retime: change a stop's start time (and optionally its duration). add: add a saved place to a day at a time. replace: swap a stop for a saved place at the same time.",
+                "remove: take a stop off a day. move: move a stop to another day (toDay), optionally at a new time. retime: change a stop's start time (and optionally its duration). add: add a saved or found place to a day at a time. replace: swap a stop for a saved or found place at the same time.",
             },
             day: { type: "integer", description: "The day number the stop is on (for add: the day to add to)." },
             stop: { type: "string", description: "The stop's name exactly as in the itinerary (remove, move, retime, replace)." },
-            place: { type: "string", description: "A place name exactly as in SAVED PLACES (add, replace)." },
+            place: { type: "string", description: "A place name exactly as in SAVED PLACES or as find_place returned it (add, replace)." },
+            about: {
+              type: "object",
+              description: "Required when the place came from find_place (add, replace): what the traveller will see about it.",
+              properties: {
+                description: { type: "string", description: "One or two sentences in English: what it is and why it suits this traveller." },
+                nameAr: { type: "string", description: "The place's name in Arabic." },
+                descriptionAr: { type: "string", description: "The description in Arabic." },
+                durationMinutes: { type: "integer", description: "How long a visit usually takes, in minutes." },
+              },
+              required: ["description", "nameAr", "descriptionAr", "durationMinutes"],
+            },
             toDay: { type: "integer", description: "move only: the day to move the stop to." },
             time: { type: "string", description: "24-hour start time, HH:MM (add, retime; optional for move)." },
             durationMinutes: { type: "integer", description: "retime only, optional: the new duration in minutes." },
@@ -189,7 +201,7 @@ function stopNames(day: TripDay): string {
  * Applies the proposed changes to a copy of the plan. Any change that doesn't fit the trip (an
  * unknown day, stop or place, a bad time) fails the whole proposal with a message Battuta can act on.
  */
-export function applyEditChanges(days: TripDay[], changes: unknown, catalogue: Site[]): EditResult {
+export function applyEditChanges(days: TripDay[], changes: unknown, catalogue: Site[], found: Site[] = []): EditResult {
   if (!Array.isArray(changes) || changes.length === 0) return { ok: false, error: "No changes given." };
   if (changes.length > MAX_CHANGES) return { ok: false, error: `At most ${MAX_CHANGES} changes at once.` };
 
@@ -198,8 +210,33 @@ export function applyEditChanges(days: TripDay[], changes: unknown, catalogue: S
   const preview: EditPreviewItem[] = [];
   const findDay = (n: unknown) => plan.find((d) => d.day === n);
   const dayList = plan.map((d) => d.day).join(", ");
-  const findPlace = (name: unknown) =>
-    typeof name === "string" ? catalogue.find((p) => sameName(name, p.name) || sameName(name, p.name_ar)) : undefined;
+  const newPlaces: Site[] = [];
+  const lookUp = (list: Site[], name: string) => list.find((p) => sameName(name, p.name) || sameName(name, p.name_ar));
+  // A saved place, or a found one completed with what Battuta wrote about it. Saved places win, so
+  // a place that is already in the catalogue is never saved twice.
+  const findPlace = (name: unknown, about: unknown): Site | string | undefined => {
+    if (typeof name !== "string") return undefined;
+    const saved = lookUp(catalogue, name);
+    if (saved) return saved;
+    const hit = lookUp(found, name);
+    if (!hit) return undefined;
+    const a = (about && typeof about === "object" ? about : {}) as Record<string, unknown>;
+    const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+    const description = str(a.description, 400);
+    const minutes = Number(a.durationMinutes);
+    if (description.length < 10 || !str(a.nameAr, 150) || !str(a.descriptionAr, 400)) {
+      return `"${hit.name}" came from find_place, so give "about" with description, nameAr, descriptionAr and durationMinutes.`;
+    }
+    const place: Site = {
+      ...hit,
+      description,
+      name_ar: str(a.nameAr, 150),
+      description_ar: str(a.descriptionAr, 400),
+      duration_minutes: Number.isInteger(minutes) && minutes >= 10 && minutes <= 600 ? minutes : null,
+    };
+    newPlaces.push(place);
+    return place;
+  };
   const onTrip = (name: string) => plan.some((d) => d.slots.some((s) => !s._removed && sameName(name, s.name)));
 
   for (const raw of changes) {
@@ -209,8 +246,9 @@ export function applyEditChanges(days: TripDay[], changes: unknown, catalogue: S
     if (!day) return { ok: false, error: `There is no day ${String(c.day)}. The days are ${dayList}.` };
 
     if (c.action === "add") {
-      const place = findPlace(c.place);
-      if (!place) return { ok: false, error: `"${String(c.place)}" is not in SAVED PLACES, so it can't be added. Only saved places can be added for now.` };
+      const place = findPlace(c.place, c.about);
+      if (typeof place === "string") return { ok: false, error: place };
+      if (!place) return { ok: false, error: `"${String(c.place)}" is not a saved place or a find_place result. Use find_place to look for it first.` };
       if (onTrip(place.name)) return { ok: false, error: `"${place.name}" is already on the trip.` };
       const t = parse24h(c.time);
       if (t === null) return { ok: false, error: `The time "${String(c.time)}" is not a 24-hour HH:MM time.` };
@@ -262,8 +300,9 @@ export function applyEditChanges(days: TripDay[], changes: unknown, catalogue: S
         ...(c.durationMinutes !== undefined ? { durationMinutes: updated.durationMinutes } : {}),
       });
     } else {
-      const place = findPlace(c.place);
-      if (!place) return { ok: false, error: `"${String(c.place)}" is not in SAVED PLACES, so it can't be swapped in. Only saved places can be added for now.` };
+      const place = findPlace(c.place, c.about);
+      if (typeof place === "string") return { ok: false, error: place };
+      if (!place) return { ok: false, error: `"${String(c.place)}" is not a saved place or a find_place result. Use find_place to look for it first.` };
       if (onTrip(place.name)) return { ok: false, error: `"${place.name}" is already on the trip.` };
       day.slots[index] = siteToSlot(place, slot.time);
       preview.push({ action: "replace", ...base, newName: place.name, newNameAr: place.name_ar ?? null, time: slot.time });
@@ -275,7 +314,7 @@ export function applyEditChanges(days: TripDay[], changes: unknown, catalogue: S
     const before = new Set(checkDayFit(days.find((d) => d.day === n)!).map(warningKey));
     warnings.push(...checkDayFit(plan.find((d) => d.day === n)!).filter((w) => !before.has(warningKey(w))));
   }
-  return { ok: true, days: plan, preview, warnings };
+  return { ok: true, days: plan, preview, warnings, newPlaces };
 }
 
 /** JSON with object keys sorted, so the same plan always gives the same text (and hash). */

@@ -12,6 +12,10 @@
 [functions."plan-agent"]
   timeout = 30
 
+# A chat reply can take a few rounds with the AI (search for a place, propose, answer).
+[functions."trip-chat"]
+  timeout = 30
+
 # Keeps Google coordinates under 30 days old, as Google's terms require (see the function).
 [functions."refresh-place-locations"]
   schedule = "@daily"

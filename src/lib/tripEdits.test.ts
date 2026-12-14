@@ -90,7 +90,7 @@ describe("applyEditChanges", () => {
     };
     expect(err([{ action: "remove", day: 9, stop: "x" }])).toContain("The days are 1, 2");
     expect(err([{ action: "remove", day: 2, stop: "Gone" }])).toContain('Its stops are: "Burj Khalifa", "DIFC Nightlife Strip"');
-    expect(err([{ action: "add", day: 1, place: "Atlantis", time: "10:00" }])).toContain("not in SAVED PLACES");
+    expect(err([{ action: "add", day: 1, place: "Atlantis", time: "10:00" }])).toContain("Use find_place");
     expect(err([{ action: "add", day: 1, place: "Burj Park", time: "4pm" }])).toContain("24-hour");
     expect(err([{ action: "move", day: 1, stop: "Spice Souk", toDay: 1 }])).toContain("already on day 1");
     expect(err([])).toBe("No changes given.");
@@ -153,5 +153,41 @@ describe("day fit", () => {
 describe("stableStringify", () => {
   it("ignores key order", () => {
     expect(stableStringify({ b: 1, a: [{ d: 2, c: 3 }] })).toBe(stableStringify({ a: [{ c: 3, d: 2 }], b: 1 }));
+  });
+});
+
+describe("found places", () => {
+  const found: Site = {
+    id: "dubai-al-fanar",
+    city_id: "dubai",
+    name: "Al Fanar Restaurant",
+    category: "Food & Market",
+    tags: [],
+    description: "",
+    lat: 25.2,
+    lng: 55.27,
+    google_place_id: "ChIJ-found-place-id",
+  };
+  const about = { description: "Emirati home cooking in a café styled as old Dubai.", nameAr: "مطعم الفنار", descriptionAr: "مطبخ إماراتي تقليدي.", durationMinutes: 75 };
+
+  it("adds a found place with what Battuta wrote about it, and returns it to save", () => {
+    const r = applyEditChanges(days(), [{ action: "add", day: 1, place: "Al Fanar Restaurant", time: "19:30", about }], [], [found]);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const slot = r.days[0].slots.find((s) => s.name === "Al Fanar Restaurant")!;
+    expect(slot).toMatchObject({ nameAr: "مطعم الفنار", durationMinutes: 75, placeId: "ChIJ-found-place-id" });
+    expect(r.newPlaces).toHaveLength(1);
+    expect(r.newPlaces[0]).toMatchObject({ id: "dubai-al-fanar", description: about.description });
+  });
+
+  it("asks for the details when they are missing", () => {
+    const r = applyEditChanges(days(), [{ action: "add", day: 1, place: "Al Fanar Restaurant", time: "19:30" }], [], [found]);
+    expect(r.ok ? "" : r.error).toContain('give "about"');
+  });
+
+  it("prefers the saved place of the same name, which is not saved again", () => {
+    const saved = { ...found, description: "Saved already." };
+    const r = applyEditChanges(days(), [{ action: "add", day: 1, place: "Al Fanar Restaurant", time: "19:30" }], [saved], [found]);
+    expect(r.ok && r.newPlaces).toEqual([]);
   });
 });
