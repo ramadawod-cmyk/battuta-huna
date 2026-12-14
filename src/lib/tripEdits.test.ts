@@ -191,3 +191,11 @@ describe("found places", () => {
     expect(r.ok && r.newPlaces).toEqual([]);
   });
 });
+
+describe("replace with a new time", () => {
+  it("moves the new place to the given time", () => {
+    const r = applyEditChanges(days(), [{ action: "replace", day: 1, stop: "Spice Souk", place: "Burj Park", time: "19:30" }], [park]);
+    expect(r.ok && r.preview[0]).toMatchObject({ action: "replace", time: "7:30 PM" });
+    expect(r.ok && r.days[0].slots.find((s) => s.name === "Burj Park")?.time).toBe("7:30 PM");
+  });
+});
