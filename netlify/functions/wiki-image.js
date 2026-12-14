@@ -38,6 +38,11 @@ function httpsGetBinary(url) {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         return httpsGetBinary(res.headers.location).then(resolve).catch(reject);
       }
+      // An error page (rate limit, missing file) is not a photo: fail, so it is not cached as one.
+      if (res.statusCode !== 200) {
+        res.resume();
+        return reject(new Error('Image fetch failed: ' + res.statusCode));
+      }
       const chunks = [];
       res.on('data', chunk => chunks.push(chunk));
       res.on('end', () => resolve({
@@ -49,6 +54,26 @@ function httpsGetBinary(url) {
     req.on('timeout', () => { req.destroy(); reject(new Error('Request timeout')); });
   });
 }
+
+// Wikimedia sometimes answers "search is too busy" (an error object, not results). Try again
+// briefly rather than reporting "no images", which the CDN would otherwise cache for a day.
+async function wikiApi(url, attempts = 3) {
+  let last;
+  for (let i = 0; i < attempts; i++) {
+    if (i > 0) await new Promise((r) => setTimeout(r, 400 * i));
+    try {
+      const data = await httpsGet(url);
+      if (!data || !data.error) return data;
+      last = new Error('Wikimedia: ' + (data.error.code || 'error'));
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last;
+}
+
+// Failures must not be cached, or one busy moment leaves places without pictures for a day.
+const NO_STORE = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' };
 
 exports.handler = async function(event) {
   const params = event.queryStringParameters || {};
@@ -74,7 +99,7 @@ exports.handler = async function(event) {
         isBase64Encoded: true
       };
     } catch (e) {
-      return { statusCode: 500, headers, body: JSON.stringify({ error: e.message }) };
+      return { statusCode: 500, headers: NO_STORE, body: JSON.stringify({ error: e.message }) };
     }
   }
 
@@ -88,7 +113,7 @@ exports.handler = async function(event) {
         '&gsrlimit=10&prop=imageinfo&iiprop=url|size|mime|extmetadata|timestamp' +
         '&iiurlwidth=800&format=json&origin=*';
 
-      const data = await httpsGet(commonsUrl);
+      const data = await wikiApi(commonsUrl);
       const pages = data?.query?.pages || {};
 
       // Filter to only jpg/jpeg/png images, exclude icons/flags/maps/logos
@@ -134,11 +159,12 @@ exports.handler = async function(event) {
 
       return {
         statusCode: 200,
-        headers,
+        // A search that found nothing is kept for an hour only, in case it was a bad moment.
+        headers: images.length ? headers : { ...headers, 'Cache-Control': 'public, max-age=3600' },
         body: JSON.stringify({ images, count: images.length, query: params.search })
       };
     } catch (e) {
-      return { statusCode: 500, headers, body: JSON.stringify({ error: e.message }) };
+      return { statusCode: 503, headers: NO_STORE, body: JSON.stringify({ error: e.message }) };
     }
   }
 
@@ -159,7 +185,7 @@ exports.handler = async function(event) {
     const wikiUrl = 'https://en.wikipedia.org/w/api.php?action=query&redirects=1&titles=' +
       encodeURIComponent(title) + '&prop=pageimages&piprop=thumbnail&pithumbsize=800&format=json';
 
-    const data = await httpsGet(wikiUrl);
+    const data = await wikiApi(wikiUrl);
     const pages = data?.query?.pages || {};
     const page = Object.values(pages)[0];
     const thumbSrc = page?.thumbnail?.source;
@@ -180,6 +206,6 @@ exports.handler = async function(event) {
     };
 
   } catch (e) {
-    return { statusCode: 500, headers, body: JSON.stringify({ error: e.message }) };
+    return { statusCode: 500, headers: NO_STORE, body: JSON.stringify({ error: e.message }) };
   }
 };
