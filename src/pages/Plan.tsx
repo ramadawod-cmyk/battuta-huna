@@ -21,6 +21,7 @@ import { useTranslation } from "../lib/LanguageContext";
 import type en from "../lib/i18n/en";
 import { useWikiThumbnail } from "../lib/useWikiThumbnail";
 import { track } from "../lib/analytics";
+import { cameFromSharedTrip } from "../lib/tripSharing";
 import { useTrackScreen } from "../lib/useTrackScreen";
 import {
   parsePartial,
@@ -395,7 +396,7 @@ export default function Plan() {
   async function sendMessage(text: string) {
     const trimmed = text.trim();
     if (!trimmed || sending) return;
-    if (phase === "landing") track("Plan Started");
+    if (phase === "landing") track("Plan Started", { from_shared_trip: cameFromSharedTrip() });
     track("Plan Message Sent", { stage: phase });
     const nextMessages = [...messages, { role: "user" as const, content: trimmed, time: nowLabel() }];
     setMessages(nextMessages);
@@ -701,7 +702,7 @@ export default function Plan() {
         duration: itinerary.duration,
         logged_in: !!session,
       });
-      navigate(`/trip/${tripId}`);
+      navigate(`/trip/${tripId}`, { state: { justBuilt: true } });
     } catch (err) {
       const message = err instanceof Error ? err.message : t("plan.errBuildGeneric");
       setError(message);

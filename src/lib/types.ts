@@ -141,7 +141,21 @@ export type Trip = {
   origin_city?: string | null;
   traveler_notes?: string | null;
   created_at: string;
-  // Absent/false on every trip created before sharing existed -- treat as private. See
-  // TRIP-SHARING-PLAN.md: the trip's own id doubles as the share token once this is true.
+  // Absent/false on every trip created before sharing existed -- treat as private.
   is_public?: boolean | null;
+  // The trip's share key (the shared link is /shared/<share_token>) and the planner's choices for
+  // the shared page. Changed only through the updateSharing action; see ShareTripPanel.
+  share_token?: string | null;
+  share_show_dates?: boolean | null;
+  share_planner_name?: string | null;
+  share_language?: "en" | "ar" | null;
+};
+
+/** A trip's sharing state, as the updateSharing action returns it. */
+export type TripSharing = {
+  share_token: string | null;
+  is_public: boolean;
+  share_show_dates: boolean;
+  share_planner_name: string | null;
+  share_language: "en" | "ar" | null;
 };
