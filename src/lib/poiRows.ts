@@ -37,8 +37,12 @@ export function isNearDuplicate(poi: { lat: number; lng: number }, against: { la
   return against.some((p) => haversineMeters(p.lat, p.lng, poi.lat, poi.lng) < NEAR_DUPLICATE_METERS);
 }
 
-/** Valid generated places, minus repeats of each other or of `avoid` (by name or location). */
-export function cleanGeneratedPois(raw: unknown[], avoid: { name: string; lat: number; lng: number }[] = []): GeneratedPoi[] {
+/**
+ * Valid generated places, minus exact-name repeats of each other or of `avoid`. Not by distance: one
+ * list comes from one answer, and an old town packs distinct sights within 150 m of each other
+ * (Tangier lost 14 of 30). placeMatching.newPlacesOnly and the Google place ID catch real repeats.
+ */
+export function cleanGeneratedPois(raw: unknown[], avoid: { name: string }[] = []): GeneratedPoi[] {
   const seenNames = new Set<string>(avoid.map((s) => s.name.toLowerCase()));
   const accepted: GeneratedPoi[] = [];
   for (const item of raw) {
@@ -47,7 +51,6 @@ export function cleanGeneratedPois(raw: unknown[], avoid: { name: string; lat: n
     if (typeof poi.lat !== "number" || typeof poi.lng !== "number" || !Number.isFinite(poi.lat) || !Number.isFinite(poi.lng)) continue;
     const key = poi.name.trim().toLowerCase();
     if (seenNames.has(key)) continue;
-    if (isNearDuplicate(poi, avoid) || isNearDuplicate(poi, accepted)) continue;
     seenNames.add(key);
     accepted.push({ ...poi, name: poi.name.trim(), category: normalizeCategory(poi.category), tags: Array.isArray(poi.tags) ? poi.tags : [] });
   }
