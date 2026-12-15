@@ -1,4 +1,5 @@
 import type { AiTaskName } from "./ai/tasks";
+import type { EditAllowance } from "./editAllowance";
 import { getDeviceId } from "./device";
 import { clearSession, getSession, setSession } from "./sessionStore";
 import type { DayWarning, EditPreviewItem } from "./tripEdits";
@@ -128,6 +129,8 @@ export type TripChatResponse = {
   versions?: (number | null)[];
   /** The chat's use so far: questions asked and edits applied (an undone edit still counts). For the free allowance in M4. */
   counts?: { questions: number; edits: number } | null;
+  /** The free changes left on this trip (src/lib/editAllowance.ts); null when unknown. */
+  allowance?: EditAllowance | null;
 };
 
 /** A trip chat request the server refused. `code` is "rate_limited" or "ai_busy" when known. */

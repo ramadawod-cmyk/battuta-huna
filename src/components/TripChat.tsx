@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { canApplyEdit, type EditAllowance } from "../lib/editAllowance";
 import sendArrow from "../assets/plan/send-arrow.svg";
 import BrandMark from "./BrandMark";
 import ChatText from "./ChatText";
@@ -59,6 +60,10 @@ export default function TripChat({
   const [busyId, setBusyId] = useState<number | null>(null);
   // After a change is applied: offer to share the new plan, until the next message or a dismiss.
   const [offerShare, setOfferShare] = useState(false);
+  // The trip's free changes (M4); null until known, or when the server couldn't work it out.
+  const [allowance, setAllowance] = useState<EditAllowance | null>(null);
+  const [showLimit, setShowLimit] = useState(false);
+  const locked = allowance ? !canApplyEdit(allowance) : false;
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -70,6 +75,7 @@ export default function TripChat({
         if (cancelled) return;
         setMessages(res.messages ?? []);
         setVersions(res.versions ?? []);
+        if (res.allowance !== undefined) setAllowance(res.allowance);
       })
       .catch(() => !cancelled && setError(t("tripChat.loadFailed")))
       .finally(() => !cancelled && setLoading(false));
@@ -109,6 +115,7 @@ export default function TripChat({
         ...added,
       ]);
       if (res.versions) setVersions(res.versions);
+      if (res.allowance !== undefined) setAllowance(res.allowance);
     } catch (err) {
       setInput(text);
       const code = err instanceof TripChatError ? err.code : null;
@@ -129,11 +136,16 @@ export default function TripChat({
       const updated = res.message;
       if (updated) setMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
       if (res.versions) setVersions(res.versions);
+      if (res.allowance !== undefined) setAllowance(res.allowance);
       if (res.days) onDaysChange(res.days);
       setOfferShare(action === "apply" && Boolean(onShare));
     } catch (err) {
       const code = err instanceof TripChatError ? err.code : null;
-      if (code === "plan_changed") {
+      if (code === "edit_limit") {
+        setAllowance((prev) => (prev ? { ...prev, editsLeft: 0, hasPass: false } : prev));
+        setShowLimit(true);
+        track("Edit Limit Reached", { trip_id: tripId });
+      } else if (code === "plan_changed") {
         setError(t(action === "undo" ? "tripChat.undoBlocked" : "tripChat.planChanged"));
         if (action === "apply") setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, edit_status: "cancelled" } : m)));
       } else {
@@ -159,7 +171,13 @@ export default function TripChat({
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-heading font-semibold text-[15px] text-text-primary leading-tight">{language === "ar" ? "بطوطة" : "Battuta"}</p>
-          <p className="text-[12px] text-text-secondary truncate">{t("tripChat.subtitle")}</p>
+          <p className="text-[12px] text-text-secondary truncate">
+            {allowance
+              ? allowance.hasPass
+                ? t("allowance.pass")
+                : t("allowance.left", { left: allowance.editsLeft ?? 0, total: allowance.freeEdits })
+              : t("tripChat.subtitle")}
+          </p>
         </div>
         <button
           type="button"
@@ -205,6 +223,11 @@ export default function TripChat({
               undoable={versions[0] === m.id}
               stillApplied={versions.includes(m.id)}
               busy={busyId === m.id}
+              locked={locked}
+              onLocked={() => {
+                setShowLimit(true);
+                track("Unlock Prompt Shown", { trip_id: tripId, from: "edit_card" });
+              }}
               onAct={(action) => act(action, m.id)}
             />
           ) : (
@@ -234,6 +257,18 @@ export default function TripChat({
 
         {error && <p className="text-[13px] text-primary-orange">{error}</p>}
       </div>
+
+      {showLimit && allowance && !allowance.hasPass && (
+        <div className="shrink-0 border-t border-text-primary/10 px-[16px] py-[12px] flex items-start gap-[10px] bg-[#FFF6E5]">
+          <div className="flex-1 min-w-0">
+            <p className="text-[13px] font-semibold text-text-primary">{t("allowance.limitTitle", { total: allowance.freeEdits })}</p>
+            <p className="text-[12px] text-text-secondary mt-[2px] leading-[1.45]">{t("allowance.limitBody")}</p>
+          </div>
+          <button type="button" onClick={() => setShowLimit(false)} aria-label={t("share.close")} className="text-text-secondary text-[18px] leading-none px-[4px]">
+            ×
+          </button>
+        </div>
+      )}
 
       {offerShare && onShare && (
         <div className="shrink-0 border-t border-text-primary/10 px-[16px] py-[10px] flex items-center gap-[10px] bg-surface-lavender/60">
@@ -297,6 +332,8 @@ function AssistantMessage({
   undoable,
   stillApplied,
   busy,
+  locked,
+  onLocked,
   onAct,
 }: {
   message: TripChatMessage;
@@ -304,6 +341,8 @@ function AssistantMessage({
   undoable: boolean;
   stillApplied: boolean;
   busy: boolean;
+  locked: boolean;
+  onLocked: () => void;
   onAct: (action: "apply" | "cancel" | "undo") => void;
 }) {
   const { language } = useTranslation();
@@ -322,6 +361,8 @@ function AssistantMessage({
             undoable={undoable}
             stillApplied={stillApplied}
             busy={busy}
+            locked={locked}
+            onLocked={onLocked}
             onAct={onAct}
           />
         )}
@@ -377,6 +418,8 @@ function EditCard({
   undoable,
   stillApplied,
   busy,
+  locked,
+  onLocked,
   onAct,
 }: {
   edit: TripChatEdit;
@@ -384,6 +427,9 @@ function EditCard({
   undoable: boolean;
   stillApplied: boolean;
   busy: boolean;
+  /** No free changes left and no pass: Apply leads to the trip pass instead. */
+  locked: boolean;
+  onLocked: () => void;
   onAct: (action: "apply" | "cancel" | "undo") => void;
 }) {
   const { t, language } = useTranslation();
@@ -412,10 +458,10 @@ function EditCard({
           <button
             type="button"
             disabled={busy}
-            onClick={() => onAct("apply")}
+            onClick={() => (locked ? onLocked() : onAct("apply"))}
             className="bg-secondary-purple text-white rounded-[18px] px-[18px] py-[8px] text-[13px] font-semibold disabled:opacity-50"
           >
-            {t("tripChat.apply")}
+            {locked ? t("allowance.unlockToApply") : t("tripChat.apply")}
           </button>
           <button
             type="button"

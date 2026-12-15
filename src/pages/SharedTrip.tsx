@@ -186,6 +186,9 @@ export default function SharedTrip() {
                 {t("sharedTrip.plannedBy", { name: trip.share_planner_name })}
               </p>
             )}
+            <Link to={`/shared/${shareToken}/print`} className="text-[13px] font-medium text-secondary-purple mt-[6px] inline-block">
+              {t("print.printOrSave")}
+            </Link>
 
             <div className="relative mt-[16px] bg-secondary-purple rounded-[24px] w-full h-[200px] sm:h-[240px] overflow-hidden">
               {hero.displayedUrl && (

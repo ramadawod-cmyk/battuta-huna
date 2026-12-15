@@ -34,7 +34,7 @@ function ItinerarySlotRow({
   return (
     <div className="flex items-start gap-[16px] py-[10px]">
       <div className="w-[80px] shrink-0 mt-[2px]">
-        <p className="text-[12px] font-medium text-text-secondary">{slot.time}</p>
+        <p className="text-[12px] font-medium text-text-secondary"><span dir="ltr">{slot.time}</span></p>
         {slot.durationMinutes && (
           <p className="text-[11px] text-text-secondary/70 mt-[2px]">{formatDuration(slot.durationMinutes)}</p>
         )}

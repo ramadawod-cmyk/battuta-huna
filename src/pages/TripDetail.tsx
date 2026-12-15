@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { CloudDownload, Printer } from "lucide-react";
+import { isOffline, isSavedOffline, loadOfflineTrip, refreshOfflineTrip, removeOfflineTrip } from "../lib/offlineTrips";
+import { saveTripForOffline } from "../lib/saveTripOffline";
 import BackLink from "../components/BackLink";
 import SiteDetailModal from "../components/SiteDetailModal";
 import ShareTripPanel, { type ShareSource } from "../components/ShareTripPanel";
@@ -43,6 +46,12 @@ export default function TripDetail() {
   const [chatOpen, setChatOpen] = useState(false);
   // Where the share panel was opened from, while it's open.
   const [shareSource, setShareSource] = useState<ShareSource | null>(null);
+  // Offline (M5): when this trip was saved on the device, and whether the page shows that copy.
+  const [offlineSavedAt, setOfflineSavedAt] = useState<string | null>(() =>
+    tripId && isSavedOffline(tripId) ? loadOfflineTrip(tripId)?.savedAt ?? null : null,
+  );
+  const [showingOfflineCopy, setShowingOfflineCopy] = useState(false);
+  const [savingOffline, setSavingOffline] = useState<"saving" | "failed" | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   // Plan.tsx arrives here with justBuilt after building the trip: offer sharing once, right then.
@@ -95,9 +104,39 @@ export default function TripDetail() {
             .catch(() => {});
         });
       })
-      .catch((err) => setError(err instanceof Error ? err.message : t("trip.loadFailed")))
+      .catch((err) => {
+        // Without a connection, open the copy saved on this device, if there is one.
+        const saved = tripId && isOffline() ? loadOfflineTrip(tripId) : null;
+        if (!saved) {
+          setError(err instanceof Error ? err.message : t("trip.loadFailed"));
+          return;
+        }
+        setShowingOfflineCopy(true);
+        setTrip(saved.trip);
+        setActiveMapDay(saved.trip.days[0]?.day ?? null);
+        setTipsByCity(saved.tips);
+        track("Trip Opened Offline", { trip_id: saved.trip.id });
+      })
       .finally(() => setLoading(false));
   }, [authLoading, session?.user?.id, tripId]);
+
+  // A saved copy follows the plan as it changes (chat edits, swaps), while online.
+  useEffect(() => {
+    if (trip && !showingOfflineCopy && offlineSavedAt) refreshOfflineTrip(trip);
+  }, [trip, showingOfflineCopy, offlineSavedAt]);
+
+  async function saveOffline() {
+    if (!trip || savingOffline === "saving") return;
+    setSavingOffline("saving");
+    try {
+      const record = await saveTripForOffline(trip);
+      setOfflineSavedAt(record.savedAt);
+      setSavingOffline(null);
+      track("Trip Saved Offline", { trip_id: trip.id, places: Object.keys(record.sites).length });
+    } catch {
+      setSavingOffline("failed");
+    }
+  }
 
   // Finishes a feature that's existed in the schema since trip sharing shipped but never had
   // anything call it: lazily generates a bilingual weather/packing tip the first time a trip with
@@ -106,7 +145,7 @@ export default function TripDetail() {
   // trip was built -- absent on any trip created before this existed, which is fine, it just means
   // a shorter prompt.
   useEffect(() => {
-    if (!trip || trip.weather_tip || generatingWeatherTip) return;
+    if (!trip || trip.weather_tip || generatingWeatherTip || showingOfflineCopy) return;
     setGeneratingWeatherTip(true);
     aiTask(
       "weatherTip",
@@ -187,6 +226,14 @@ export default function TripDetail() {
             {t("tripDetail.share")}
           </button>
           <Link
+            to={`/trip/${tripId}/print`}
+            aria-label={t("print.printOrSave")}
+            title={t("print.printOrSave")}
+            className="h-[36px] sm:h-[44px] w-[36px] sm:w-[44px] rounded-[14px] border-[1.5px] border-text-primary/30 flex items-center justify-center text-text-secondary hover:opacity-90"
+          >
+            <Printer className="size-[16px] sm:size-[18px]" strokeWidth={2} />
+          </Link>
+          <Link
             to={`/trip/${tripId}/customise`}
             onClick={() => track("Trip Edit Started", { trip_id: trip.id, city: trip.city })}
             className="h-[36px] sm:h-[44px] px-[14px] sm:w-[140px] rounded-[14px] border-[1.5px] border-text-primary bg-transparent flex items-center justify-center font-bold text-[12px] sm:text-[14px] tracking-[0.56px] text-text-secondary transition-opacity hover:opacity-90 whitespace-nowrap"
@@ -203,6 +250,41 @@ export default function TripDetail() {
             {t("tripDetail.manageSharing")}
           </button>
         </p>
+      )}
+
+      {showingOfflineCopy && offlineSavedAt && (
+        <p className="mt-[12px] rounded-[12px] bg-[#FFF6E5] text-[#6B4600] text-[12px] px-[12px] py-[8px]">
+          {t("offline.showingCopy", { date: new Date(offlineSavedAt).toLocaleDateString(language === "ar" ? "ar-u-nu-latn" : "en", { day: "numeric", month: "short" }) })}
+        </p>
+      )}
+
+      {!showingOfflineCopy && (
+        <div className="mt-[10px] flex items-center gap-[10px] text-[12px] text-text-secondary">
+          <CloudDownload className="size-[15px] shrink-0" strokeWidth={2} />
+          {savingOffline === "saving" ? (
+            <span>{t("offline.saving")}</span>
+          ) : offlineSavedAt ? (
+            <>
+              <span>{t("offline.available")}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  removeOfflineTrip(trip.id);
+                  setOfflineSavedAt(null);
+                  track("Trip Offline Copy Removed", { trip_id: trip.id });
+                }}
+                className="underline hover:text-text-primary"
+              >
+                {t("offline.remove")}
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={saveOffline} className="font-medium text-secondary-purple hover:underline">
+              {t("offline.save")}
+            </button>
+          )}
+          {savingOffline === "failed" && <span className="text-primary-orange">{t("offline.saveFailed")}</span>}
+        </div>
       )}
 
       {builtOffer && (
@@ -366,7 +448,11 @@ export default function TripDetail() {
         never moves" feel as the mindtrip reference, but with a white margin around the map
         itself (flush-to-edge read as too harsh/heavy) rather than true edge-to-edge. */}
     <div className="hidden lg:block w-[40%] shrink-0 h-full border-s border-text-primary/15 bg-white p-[16px]">
-      {mapSlots.length === 0 ? (
+      {showingOfflineCopy ? (
+        <div className="size-full rounded-[20px] bg-surface-lavender/40 flex items-center justify-center text-text-secondary text-[13px] text-center p-[24px]">
+          {t("offline.mapNeedsConnection")}
+        </div>
+      ) : mapSlots.length === 0 ? (
         <div className="size-full rounded-[20px] bg-surface-lavender/40 flex items-center justify-center text-text-secondary text-[13px] text-center p-[24px]">
           {t("tripMap.noLocatedStops")}
         </div>
@@ -380,7 +466,7 @@ export default function TripDetail() {
       )}
     </div>
 
-    {chatOpen ? (
+    {showingOfflineCopy ? null : chatOpen ? (
       <TripChat
         tripId={trip.id}
         onClose={() => setChatOpen(false)}

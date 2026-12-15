@@ -408,3 +408,37 @@ export function costUsd(model: string, usage: TokenUsage): number {
     1_000_000;
   return Math.round(dollars * 1_000_000) / 1_000_000;
 }
+
+// ---------------------------------------------------------------------------------------------
+// City places in one call (netlify/functions/city-places-background.ts). Not in AI_TASKS: it runs
+// for about a minute, so only the background job calls it, never the browser through plan-agent.
+// ---------------------------------------------------------------------------------------------
+
+export const CITY_PLACES_MODEL = SONNET;
+export const CITY_PLACES_MAX_TOKENS = 12_000;
+
+/**
+ * One request for a city's whole list of places. A single answer sees every pick, so the same
+ * place can't come back twice under two names (the parallel batches it replaces could not see
+ * each other). `avoid` names places the city already has, for a top-up.
+ */
+export function buildCityPlacesRequest(input: { city: string; country: string; count: number; avoid: string[] }): {
+  system: string;
+  messages: AiMessage[];
+} {
+  const avoid = input.avoid.slice(0, 80).map((n) => n.slice(0, 120));
+  const avoidText = avoid.length
+    ? ` The city already has these places, so do not include them, under these or any other names: ${avoid.map((n) => `"${n}"`).join(", ")}.`
+    : "";
+  const system =
+    `You are a travel research assistant for Battuta, a cultural-discovery app. Generate a list of up to ${input.count} real, accurate points of interest for a given city: the places a well-planned trip there would draw on. ` +
+    `Cover all 8 categories where the city genuinely has them, with the best-known must-see highlights first and then about a third "hidden gem" spots locals love. ` +
+    `Every entry must be a different real place. Never list the same place twice under different names or spellings, and never list both a district and a landmark inside it as if they were separate visits: pick whichever a visitor would actually go to.` +
+    avoidText +
+    ` Every place must be in that city or a short trip from it (under about an hour away): never a well-known place from another city in the same country. If the city has fewer real places that fit, return fewer rather than filling the list from elsewhere. ` +
+    `Categories MUST be exactly one of these 8 strings, verbatim, no variations: ${CATEGORIES.map((c) => `"${c}"`).join(", ")}. ` +
+    `Tags MUST be 1-2 of exactly these strings, verbatim, no variations: ${SUGGESTION_TAGS.map((t) => `"${t}"`).join(", ")}. ` +
+    `Coordinates must be the place's own real location, not the city centre or a nearby landmark's. Keep descriptions to 10-14 words. ${ARABIC_VOICE_GUIDANCE} ` +
+    `Respond with ONLY a JSON array, no prose, no markdown fences. Each item: {"name": string, "nameAr": string (the place's real Arabic name if one exists, otherwise a natural Arabic rendering), "category": string (one of the 8 exact category strings above), "tags": string[1-2] (from the exact tag list above, whichever genuinely fit -- omit any that don't), "description": string (10-14 words, warm editorial tone, no markdown), "descriptionAr": string (10-14 words), "lat": number, "lng": number, "mustSee": boolean (true only for iconic, unmissable landmarks a first-time visitor shouldn't skip), "durationMinutes": number (typical time a visitor spends here, in minutes)}.`;
+  return { system, messages: user(`Generate up to ${input.count} points of interest for ${input.city}, ${input.country}.`) };
+}

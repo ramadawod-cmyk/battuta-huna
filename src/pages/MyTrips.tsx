@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isOffline, listOfflineTrips } from "../lib/offlineTrips";
 import { useNavigate } from "react-router-dom";
 import TripCard from "../components/TripCard";
 import { db } from "../lib/api";
@@ -75,7 +76,12 @@ export default function MyTrips() {
         setTrips(result || []);
         track("Trips List Viewed", { count: result?.length || 0, logged_in: !!session });
       })
-      .catch((err) => setError(err instanceof Error ? err.message : t("myTrips.loadFailed")))
+      .catch((err) => {
+        // Without a connection, list the trips saved on this device for offline use.
+        const saved = isOffline() ? listOfflineTrips().map((r) => r.trip) : [];
+        if (saved.length > 0) setTrips(saved);
+        else setError(err instanceof Error ? err.message : t("myTrips.loadFailed"));
+      })
       .finally(() => setLoading(false));
   }, [authLoading, session?.user?.id]);
 

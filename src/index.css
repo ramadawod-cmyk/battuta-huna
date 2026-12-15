@@ -37,3 +37,19 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .coming-soon-bob, .coming-soon-shadow { animation: none; }
 }
+
+/* The printable trip (src/pages/TripPrint.tsx): A4 pages, and keep its colours when printed. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #fff;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isOffline, offlineHero } from "./offlineTrips";
 import { db, wikiImageByTitle, unsplashCityImage } from "./api";
 import { useWikiThumbnail } from "./useWikiThumbnail";
 
@@ -22,6 +23,8 @@ export async function ensureCityHeroImage(
   countryId?: string,
   countryName?: string,
 ): Promise<CityHeroImage | null> {
+  // Without a connection, use the picture kept with a trip saved for offline.
+  if (isOffline()) return offlineHero(cityId);
   const cached = await db("getCityHero", { cityId }).catch(() => null);
   if (cached?.hero_image_url) {
     return {
