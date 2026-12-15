@@ -16,7 +16,7 @@ import { identifyCaller, loadOwnedTrip, ownedTripFilter, type OwnedTrip } from "
 import { findChatPlaces } from "./_shared/chatPlaces";
 import { loadChatCounts, type ChatCounts } from "./_shared/chatCounts";
 import { hasActivePass } from "./_shared/passes";
-import { canApplyEdit, editAllowance, freeEditsFrom, type EditAllowance } from "../../src/lib/editAllowance";
+import { canApplyEdit, editAllowance, editLimitOn, freeEditsFrom, type EditAllowance } from "../../src/lib/editAllowance";
 import { loadCatalogue, tripCities } from "./_shared/catalogue";
 import {
   FIND_PLACE_PRICE_USD,
@@ -166,7 +166,8 @@ async function saveNewPlaces(places: Site[]): Promise<void> {
  * unreadable): then changes are allowed, so a database hiccup never blocks a traveller.
  */
 async function loadAllowance(tripId: string, counts: ChatCounts | null): Promise<EditAllowance | null> {
-  if (!counts) return null;
+  // No allowance while the limit is off (EDIT_LIMIT): no limit, and the app shows no count.
+  if (!counts || !editLimitOn(process.env.EDIT_LIMIT)) return null;
   try {
     return editAllowance(counts.edits, freeEditsFrom(process.env.FREE_EDITS_PER_TRIP), await hasActivePass(tripId));
   } catch (err) {
