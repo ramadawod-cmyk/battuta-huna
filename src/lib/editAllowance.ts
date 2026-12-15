@@ -34,3 +34,11 @@ export function freeEditsFrom(value: string | undefined): number {
   const n = Number(value);
   return value !== undefined && value.trim() !== "" && Number.isInteger(n) && n >= 0 && n <= 1000 ? n : DEFAULT_FREE_EDITS;
 }
+
+/**
+ * Whether the limit applies (the EDIT_LIMIT setting, per Netlify site). Off unless set to "on": with
+ * no way to buy a pass yet, travellers can't be stopped at the limit. Set it when checkout exists.
+ */
+export function editLimitOn(value: string | undefined): boolean {
+  return (value || "").trim().toLowerCase() === "on";
+}

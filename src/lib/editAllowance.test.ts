@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FREE_EDITS, canApplyEdit, editAllowance, freeEditsFrom } from "./editAllowance";
+import { DEFAULT_FREE_EDITS, canApplyEdit, editAllowance, freeEditsFrom, editLimitOn } from "./editAllowance";
 
 describe("editAllowance", () => {
   it("counts down the free changes", () => {
@@ -26,5 +26,14 @@ describe("freeEditsFrom", () => {
 
   it("falls back to the default", () => {
     for (const v of [undefined, "", "ten", "-1", "2.5", "5000"]) expect(freeEditsFrom(v)).toBe(DEFAULT_FREE_EDITS);
+  });
+});
+
+describe("editLimitOn", () => {
+  it("is off unless the setting says on", () => {
+    expect(editLimitOn(undefined)).toBe(false);
+    expect(editLimitOn("")).toBe(false);
+    expect(editLimitOn("off")).toBe(false);
+    expect(editLimitOn(" ON ")).toBe(true);
   });
 });
