@@ -125,7 +125,10 @@ async function lookUpOnGoogle(rows: Site[], input: CityInput, job: Job): Promise
   return batches;
 }
 
-async function runCitySites(job: Job): Promise<{ added: number; total: number }> {
+// What each step kept, so a short list shows where places were lost.
+type CitySitesResult = { added: number; total: number; generated: number; distinct: number; nearCity: number; onGoogle: number };
+
+async function runCitySites(job: Job): Promise<CitySitesResult> {
   const input = job.input as CityInput;
   const existing = (await (await rest(`sites?city_id=eq.${enc(input.cityId)}&select=*`, { method: "GET" }, "Reading places")).json()) as Site[];
 
@@ -155,7 +158,14 @@ async function runCitySites(job: Job): Promise<{ added: number; total: number }>
   if (newSites.length > 0) await rest("sites", { body: newSites, prefer: "resolution=merge-duplicates,return=minimal" }, "Saving places");
   if (existing.length + newSites.length === 0) throw new Error("Couldn't generate any points of interest for this city.");
   await rest(`cities?id=eq.${enc(input.cityId)}`, { method: "PATCH", body: { sites_generated_at: new Date().toISOString() }, prefer: "return=minimal" }, "Marking the city");
-  return { added: newSites.length, total: existing.length + newSites.length };
+  return {
+    added: newSites.length,
+    total: existing.length + newSites.length,
+    generated: raw.length,
+    distinct: rows.length,
+    nearCity: candidates.length,
+    onGoogle: located.length,
+  };
 }
 
 export const handler = async (event: NetlifyEvent): Promise<void> => {
