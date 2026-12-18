@@ -57,10 +57,13 @@ function httpsGetBinary(url) {
 
 // Wikimedia sometimes answers "search is too busy" (an error object, not results). Try again
 // briefly rather than reporting "no images", which the CDN would otherwise cache for a day.
-async function wikiApi(url, attempts = 4) {
+// Commons search turns away searches past a few at once from one address (cirrussearch-too-busy),
+// and every user's lookups leave from Netlify's shared addresses: retries wait a random, growing
+// moment so they don't all come back together.
+async function wikiApi(url, attempts = 5) {
   let last;
   for (let i = 0; i < attempts; i++) {
-    if (i > 0) await new Promise((r) => setTimeout(r, 500 * i));
+    if (i > 0) await new Promise((r) => setTimeout(r, 400 * i + Math.random() * 800));
     try {
       const data = await httpsGet(url);
       if (!data || !data.error) return data;
@@ -75,7 +78,7 @@ async function wikiApi(url, attempts = 4) {
 // Failures must not be cached, or one busy moment leaves places without pictures for a day.
 const NO_STORE = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' };
 
-exports.handler = async function(event) {
+async function handle(event) {
   const params = event.queryStringParameters || {};
   const headers = {
     'Content-Type': 'application/json',
@@ -209,3 +212,6 @@ exports.handler = async function(event) {
     return { statusCode: 500, headers: NO_STORE, body: JSON.stringify({ error: e.message }) };
   }
 };
+
+// Errors and 5xx answers go to Sentry when SENTRY_DSN is set (_shared/errors.ts).
+exports.handler = require("./_shared/errors").withErrorReporting("wiki-image", handle);

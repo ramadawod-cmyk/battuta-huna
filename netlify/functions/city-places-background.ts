@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { withErrorReporting } from "./_shared/errors";
 import { logUsage, type NetlifyEvent } from "./_shared/aiUsage";
 import { JOB_ID_PATTERN, claimJob, updateJob, type Job } from "./_shared/jobs";
 import { supabaseRest } from "./_shared/supabase";
@@ -168,7 +169,7 @@ async function runCitySites(job: Job): Promise<CitySitesResult> {
   };
 }
 
-export const handler = async (event: NetlifyEvent): Promise<void> => {
+const handle = async (event: NetlifyEvent): Promise<void> => {
   let jobId = "";
   try {
     jobId = String((JSON.parse(event.body || "{}") as { jobId?: unknown }).jobId || "");
@@ -194,3 +195,6 @@ export const handler = async (event: NetlifyEvent): Promise<void> => {
     await updateJob(job.id, { status: "failed", error: message.slice(0, 500), finished_at: new Date().toISOString() });
   }
 };
+
+// Errors and 5xx answers go to Sentry when SENTRY_DSN is set (_shared/errors.ts).
+export const handler = withErrorReporting("city-places-background", handle);

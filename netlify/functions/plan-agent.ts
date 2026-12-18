@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { withErrorReporting } from "./_shared/errors";
 import {
   deviceIdFrom,
   header,
@@ -30,7 +31,7 @@ const MAX_BODY_BYTES = 200 * 1024;
 
 let client: Anthropic | null = null;
 
-export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => {
+const handle = async (event: NetlifyEvent): Promise<NetlifyResponse> => {
   const origin = header(event, "origin");
   if (!isAllowedOrigin(origin)) return json(403, { error: "Origin not allowed" });
   if ((event.body || "").length > MAX_BODY_BYTES) return json(413, { error: "Request too large" });
@@ -129,3 +130,6 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
     return json(500, { error: "AI request failed" }, origin);
   }
 };
+
+// Errors and 5xx answers go to Sentry when SENTRY_DSN is set (_shared/errors.ts).
+export const handler = withErrorReporting("plan-agent", handle);

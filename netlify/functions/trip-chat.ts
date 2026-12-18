@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { withErrorReporting } from "./_shared/errors";
 import Anthropic from "@anthropic-ai/sdk";
 import {
   deviceIdFrom,
@@ -190,7 +191,7 @@ async function chatState(
   return { versions, counts, allowance: await loadAllowance(tripId, counts) };
 }
 
-export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => {
+const handle = async (event: NetlifyEvent): Promise<NetlifyResponse> => {
   const requestStarted = Date.now();
   const origin = header(event, "origin");
   if (!isAllowedOrigin(origin)) return json(403, { error: "Origin not allowed" });
@@ -498,3 +499,6 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
     return json(500, { error: "Something went wrong, please try again" }, origin);
   }
 };
+
+// Errors and 5xx answers go to Sentry when SENTRY_DSN is set (_shared/errors.ts).
+export const handler = withErrorReporting("trip-chat", handle);

@@ -18,7 +18,7 @@ function httpsGetJson(url, headers) {
   });
 }
 
-exports.handler = async function (event) {
+async function handle(event) {
   const headers = {
     'Content-Type': 'application/json',
     'Cache-Control': 'public, max-age=86400',
@@ -68,3 +68,6 @@ exports.handler = async function (event) {
     return { statusCode: 500, headers, body: JSON.stringify({ error: e.message }) };
   }
 };
+
+// Errors and 5xx answers go to Sentry when SENTRY_DSN is set (_shared/errors.ts).
+exports.handler = require("./_shared/errors").withErrorReporting("unsplash-image", handle);

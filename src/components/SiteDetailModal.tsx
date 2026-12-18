@@ -7,6 +7,7 @@ import { activityToCandidate } from "../lib/activities";
 import { categoryOrActivityLabelKey, normalizeCategory } from "../lib/categories";
 import { slugify } from "../lib/geo";
 import { buildViatorSearchUrl } from "../lib/viator";
+import ReportPlaceProblem from "./ReportPlaceProblem";
 import { useTranslation } from "../lib/LanguageContext";
 import { track } from "../lib/analytics";
 import { isOffline, offlineSite } from "../lib/offlineTrips";
@@ -282,6 +283,7 @@ export default function SiteDetailModal({ siteName, cityId, cityName, source, fa
                   </Button>
                 )}
               </div>
+              <ReportPlaceProblem cityId={cityId} siteName={site.name} />
             </div>
           </div>
         )}

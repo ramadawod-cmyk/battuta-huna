@@ -1,4 +1,5 @@
 import { deviceIdFrom, header, ipHashFrom, json, type NetlifyEvent, type NetlifyResponse } from "./_shared/aiUsage";
+import { withErrorReporting } from "./_shared/errors";
 import { isAllowedOrigin } from "./_shared/origins";
 import { supabaseRest } from "./_shared/supabase";
 import { WAITLIST_COUNTRIES, isInviteCode, normalizeEmail } from "../../src/lib/beta";
@@ -8,6 +9,7 @@ import { WAITLIST_COUNTRIES, isInviteCode, normalizeEmail } from "../../src/lib/
  *   { action: "joinWaitlist", email, country?, language?, source?, campaign? } -> { ok: true }
  *   { action: "checkInvite", code }   -> { valid, reason? }: lets this device past the coming-soon page
  *   { action: "sendFeedback", context, tripId?, rating?, comment?, language? } -> { ok: true }
+ *   { action: "sendFeedback", context: "place_problem", cityId, siteName, reason, comment? } -> { ok: true }
  * Tables: supabase/migrations/20261219000000_beta_launch.sql. Invites are created by hand for now.
  */
 
@@ -82,23 +84,32 @@ async function checkInvite(body: Record<string, unknown>, event: NetlifyEvent): 
   return json(200, { valid: true });
 }
 
+const PLACE_PROBLEMS = ["closed", "wrong_location", "duplicate", "wrong_info", "other"];
+
 async function sendFeedback(body: Record<string, unknown>, event: NetlifyEvent): Promise<NetlifyResponse> {
-  const context = body.context === "trip_built" ? "trip_built" : "general";
+  const context = body.context === "trip_built" || body.context === "place_problem" ? body.context : "general";
   const rating = Number.isInteger(body.rating) && (body.rating as number) >= 1 && (body.rating as number) <= 5 ? body.rating : null;
   const comment = text(body.comment, 1000);
-  if (rating === null && !comment) return json(400, { error: "Nothing to send" });
+  // A report about a place (M6): which place, and what's wrong with it.
+  const place =
+    context === "place_problem"
+      ? { city_id: text(body.cityId, 100), site_name: text(body.siteName, 200), reason: PLACE_PROBLEMS.includes(body.reason as string) ? (body.reason as string) : null }
+      : {};
+  if (context === "place_problem" ? !place.city_id || !place.site_name || !place.reason : rating === null && !comment) {
+    return json(400, { error: "Nothing to send" });
+  }
   const ipHash = ipHashFrom(event);
   if ((await addedLastHour("feedback", ipHash)) >= LIMITS.feedbackPerHour) return json(429, { error: "Too much feedback", code: "rate_limited" });
   const tripId = typeof body.tripId === "string" && UUID.test(body.tripId) ? body.tripId : null;
   const res = await supabaseRest("feedback", {
-    body: { context, trip_id: tripId, rating, comment, language: language(body.language), device_id: deviceIdFrom(event), ip_hash: ipHash },
+    body: { context, trip_id: tripId, rating, comment, ...place, language: language(body.language), device_id: deviceIdFrom(event), ip_hash: ipHash },
     prefer: "return=minimal",
   });
   if (!res || !res.ok) throw new Error(`Saving feedback failed: ${res?.status}`);
   return json(200, { ok: true });
 }
 
-export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => {
+const handle = async (event: NetlifyEvent): Promise<NetlifyResponse> => {
   if (!isAllowedOrigin(header(event, "origin"))) return json(403, { error: "Origin not allowed" });
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
   if ((event.body || "").length > 4000) return json(413, { error: "Request too large" });
@@ -118,3 +129,6 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
     return json(500, { error: "Something went wrong" });
   }
 };
+
+// Errors and 5xx answers go to Sentry when SENTRY_DSN is set (_shared/errors.ts).
+export const handler = withErrorReporting("beta", handle);
