@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { CloudDownload, Printer } from "lucide-react";
 import { isOffline, isSavedOffline, loadOfflineTrip, refreshOfflineTrip, removeOfflineTrip } from "../lib/offlineTrips";
 import { saveTripForOffline } from "../lib/saveTripOffline";
+import FeedbackCard, { feedbackGiven } from "../components/FeedbackCard";
 import BackLink from "../components/BackLink";
 import SiteDetailModal from "../components/SiteDetailModal";
 import ShareTripPanel, { type ShareSource } from "../components/ShareTripPanel";
@@ -56,6 +57,10 @@ export default function TripDetail() {
   const navigate = useNavigate();
   // Plan.tsx arrives here with justBuilt after building the trip: offer sharing once, right then.
   const [builtOffer, setBuiltOffer] = useState(Boolean((location.state as { justBuilt?: boolean } | null)?.justBuilt));
+  // "How was planning?" (M7): once per trip, after it was just built and the share offer is done.
+  const [askFeedback, setAskFeedback] = useState(
+    () => Boolean((location.state as { justBuilt?: boolean } | null)?.justBuilt) && !!tripId && !feedbackGiven(tripId),
+  );
   function dismissBuiltOffer() {
     setBuiltOffer(false);
     // Clears the flag from history too, so a reload doesn't offer again.
@@ -286,6 +291,8 @@ export default function TripDetail() {
           {savingOffline === "failed" && <span className="text-primary-orange">{t("offline.saveFailed")}</span>}
         </div>
       )}
+
+      {!builtOffer && askFeedback && trip && <FeedbackCard tripId={trip.id} onClose={() => setAskFeedback(false)} />}
 
       {builtOffer && (
         <div className="mt-[16px] rounded-[20px] bg-surface-lavender px-[18px] py-[16px] flex flex-col sm:flex-row sm:items-center gap-[12px]">

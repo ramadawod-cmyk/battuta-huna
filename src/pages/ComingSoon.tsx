@@ -1,4 +1,7 @@
+import { useState, type FormEvent } from "react";
 import BrandMark from "../components/BrandMark";
+import { WAITLIST_COUNTRIES, normalizeEmail } from "../lib/beta";
+import { joinWaitlist } from "../lib/betaApi";
 import { useTranslation } from "../lib/LanguageContext";
 import { LANGUAGES, LANGUAGE_NAMES } from "../lib/i18n/translate";
 import { track } from "../lib/analytics";
@@ -6,9 +9,30 @@ import { track } from "../lib/analytics";
 /**
  * Holding page shown on the production domain until the first public version is ready
  * (see isComingSoonHost in lib/comingSoon.ts). Staging and local dev still get the full app.
+ * Visitors can join the waitlist (M7); `inviteProblem` explains a beta invite that didn't work.
  */
-export default function ComingSoon() {
+export default function ComingSoon({ inviteProblem = null }: { inviteProblem?: string | null }) {
   const { language, setLanguage, t } = useTranslation();
+  const [email, setEmail] = useState("");
+  const [country, setCountry] = useState("");
+  const [status, setStatus] = useState<"idle" | "sending" | "joined" | "invalid" | "failed">("idle");
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (status === "sending") return;
+    if (!normalizeEmail(email)) {
+      setStatus("invalid");
+      return;
+    }
+    setStatus("sending");
+    try {
+      await joinWaitlist(email, country || null, language);
+      setStatus("joined");
+      track("Waitlist Joined", { country: country || null, language });
+    } catch (err) {
+      setStatus((err as { code?: unknown }).code === "invalid_email" ? "invalid" : "failed");
+    }
+  }
 
   return (
     <div className="min-h-dvh bg-white flex flex-col">
@@ -53,6 +77,59 @@ export default function ComingSoon() {
         <p className="mt-[16px] max-w-[460px] text-[16px] sm:text-[18px] leading-relaxed text-text-secondary">
           {t("comingSoon.body")}
         </p>
+
+        {inviteProblem && (
+          <p role="status" className="mt-[20px] max-w-[460px] rounded-[12px] bg-[#FFF6E5] text-[#6B4600] text-[13px] px-[14px] py-[10px]">
+            {t(inviteProblem === "offline" ? "waitlist.inviteOffline" : inviteProblem === "used" ? "waitlist.inviteUsed" : "waitlist.inviteInvalid")}
+          </p>
+        )}
+
+        {status === "joined" ? (
+          <p role="status" className="mt-[28px] max-w-[420px] text-[15px] font-semibold text-secondary-purple">{t("waitlist.joined")}</p>
+        ) : (
+          <form onSubmit={submit} className="mt-[28px] w-full max-w-[420px] flex flex-col gap-[10px]" noValidate>
+            <label className="text-[14px] font-semibold text-text-primary" htmlFor="waitlist-email">
+              {t("waitlist.title")}
+            </label>
+            <input
+              id="waitlist-email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              dir="ltr"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (status === "invalid" || status === "failed") setStatus("idle");
+              }}
+              placeholder={t("waitlist.emailPlaceholder")}
+              className="h-[48px] rounded-[14px] border border-text-primary/20 px-[14px] text-[15px] text-start focus:outline-none focus:border-secondary-purple"
+            />
+            <select
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              aria-label={t("waitlist.countryLabel")}
+              className="h-[48px] rounded-[14px] border border-text-primary/20 px-[12px] text-[14px] text-text-secondary bg-white"
+            >
+              <option value="">{t("waitlist.countryLabel")}</option>
+              {WAITLIST_COUNTRIES.map((c) => (
+                <option key={c} value={c}>
+                  {c === "OTHER" ? t("waitlist.countryOther") : new Intl.DisplayNames([language], { type: "region" }).of(c)}
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              disabled={status === "sending"}
+              className="h-[48px] rounded-[14px] bg-secondary-purple text-white font-bold text-[15px] disabled:opacity-60"
+            >
+              {status === "sending" ? t("waitlist.sending") : t("waitlist.submit")}
+            </button>
+            {status === "invalid" && <p className="text-[13px] text-primary-orange">{t("waitlist.invalidEmail")}</p>}
+            {status === "failed" && <p className="text-[13px] text-primary-orange">{t("waitlist.failed")}</p>}
+            <p className="text-[12px] text-text-secondary">{t("waitlist.privacy")}</p>
+          </form>
+        )}
 
         <div aria-hidden="true" className="mt-[36px] flex items-center gap-[8px]">
           <span className="size-[6px] rounded-full bg-secondary-purple/30" />
