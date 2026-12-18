@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { CloudDownload, Printer } from "lucide-react";
+import { CloudDownload, Pencil, Printer, Share2 } from "lucide-react";
 import { isOffline, isSavedOffline, loadOfflineTrip, refreshOfflineTrip, removeOfflineTrip } from "../lib/offlineTrips";
 import { saveTripForOffline } from "../lib/saveTripOffline";
 import FeedbackCard, { feedbackGiven } from "../components/FeedbackCard";
@@ -225,10 +225,13 @@ export default function TripDetail() {
         </div>
         <div className="flex gap-[8px] sm:gap-[16px] shrink-0 items-start">
           <button
+            type="button"
             onClick={() => setShareSource("header")}
-            className="h-[36px] sm:h-[44px] px-[14px] sm:w-[140px] rounded-[14px] border-[1.5px] border-secondary-purple bg-transparent flex items-center justify-center font-bold text-[12px] sm:text-[14px] tracking-[0.56px] text-secondary-purple transition-opacity hover:opacity-90 whitespace-nowrap"
+            aria-label={t("tripDetail.share")}
+            title={t("tripDetail.share")}
+            className="h-[36px] sm:h-[44px] w-[36px] sm:w-[44px] rounded-[14px] border-[1.5px] border-secondary-purple flex items-center justify-center text-secondary-purple hover:opacity-90"
           >
-            {t("tripDetail.share")}
+            <Share2 className="size-[16px] sm:size-[18px]" strokeWidth={2} />
           </button>
           <Link
             to={`/trip/${tripId}/print`}
@@ -238,13 +241,22 @@ export default function TripDetail() {
           >
             <Printer className="size-[16px] sm:size-[18px]" strokeWidth={2} />
           </Link>
-          <Link
-            to={`/trip/${tripId}/customise`}
-            onClick={() => track("Trip Edit Started", { trip_id: trip.id, city: trip.city })}
-            className="h-[36px] sm:h-[44px] px-[14px] sm:w-[140px] rounded-[14px] border-[1.5px] border-text-primary bg-transparent flex items-center justify-center font-bold text-[12px] sm:text-[14px] tracking-[0.56px] text-text-secondary transition-opacity hover:opacity-90 whitespace-nowrap"
-          >
-            {t("tripDetail.editTrip")}
-          </Link>
+          {/* Editing happens in the trip chat (Ask Battuta); not available on an offline copy. */}
+          {!showingOfflineCopy && (
+            <button
+              type="button"
+              onClick={() => {
+                track("Trip Edit Started", { trip_id: trip.id, city: trip.city, via: "chat" });
+                if (!chatOpen) track("Trip Chat Opened", { trip_id: trip.id, from: "edit_button" });
+                setChatOpen(true);
+              }}
+              aria-label={t("tripDetail.editTrip")}
+              title={t("tripDetail.editTrip")}
+              className="h-[36px] sm:h-[44px] w-[36px] sm:w-[44px] rounded-[14px] border-[1.5px] border-text-primary/30 flex items-center justify-center text-text-secondary hover:opacity-90"
+            >
+              <Pencil className="size-[16px] sm:size-[18px]" strokeWidth={2} />
+            </button>
+          )}
         </div>
       </div>
 
