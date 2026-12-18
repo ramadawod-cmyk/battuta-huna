@@ -57,10 +57,13 @@ function httpsGetBinary(url) {
 
 // Wikimedia sometimes answers "search is too busy" (an error object, not results). Try again
 // briefly rather than reporting "no images", which the CDN would otherwise cache for a day.
-async function wikiApi(url, attempts = 4) {
+// Commons search turns away searches past a few at once from one address (cirrussearch-too-busy),
+// and every user's lookups leave from Netlify's shared addresses: retries wait a random, growing
+// moment so they don't all come back together.
+async function wikiApi(url, attempts = 5) {
   let last;
   for (let i = 0; i < attempts; i++) {
-    if (i > 0) await new Promise((r) => setTimeout(r, 500 * i));
+    if (i > 0) await new Promise((r) => setTimeout(r, 400 * i + Math.random() * 800));
     try {
       const data = await httpsGet(url);
       if (!data || !data.error) return data;

@@ -219,8 +219,27 @@ export async function wikiImageByTitle(title: string): Promise<{ url: string; ti
   return res.json();
 }
 
+// Wikimedia's photo search refuses more than a few searches at once, so a trip with many places
+// sends them two at a time.
+const SEARCHES_AT_ONCE = 2;
+let searchesRunning = 0;
+const searchQueue: (() => void)[] = [];
+
+async function oneSearchAtATime<T>(run: () => Promise<T>): Promise<T> {
+  // A finished search hands its place straight to the next one waiting.
+  if (searchesRunning >= SEARCHES_AT_ONCE) await new Promise<void>((resolve) => searchQueue.push(resolve));
+  else searchesRunning++;
+  try {
+    return await run();
+  } finally {
+    const next = searchQueue.shift();
+    if (next) next();
+    else searchesRunning--;
+  }
+}
+
 export async function wikiImagesBySearch(search: string): Promise<WikiImage[]> {
-  const res = await fetch(`/.netlify/functions/wiki-image?search=${encodeURIComponent(search)}&v=${WIKI_IMAGE_VERSION}`);
+  const res = await oneSearchAtATime(() => fetch(`/.netlify/functions/wiki-image?search=${encodeURIComponent(search)}&v=${WIKI_IMAGE_VERSION}`));
   if (res.status >= 500) throw new Error("Image lookup unavailable");
   if (!res.ok) return [];
   const data = await res.json();
