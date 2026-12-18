@@ -48,6 +48,17 @@ export async function checkInvite(code: string): Promise<"valid" | "invalid" | "
   }
 }
 
-export async function sendFeedback(data: { context: "trip_built" | "general"; tripId?: string; rating?: number; comment?: string; language: string }): Promise<void> {
+export type PlaceProblem = "closed" | "wrong_location" | "duplicate" | "wrong_info" | "other";
+
+export async function sendFeedback(data: {
+  context: "trip_built" | "general" | "place_problem";
+  tripId?: string;
+  rating?: number;
+  comment?: string;
+  language: string;
+  cityId?: string;
+  siteName?: string;
+  reason?: PlaceProblem;
+}): Promise<void> {
   await post("sendFeedback", data);
 }
