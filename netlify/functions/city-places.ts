@@ -1,4 +1,5 @@
 import { deviceIdFrom, header, ipHashFrom, json, type NetlifyEvent, type NetlifyResponse } from "./_shared/aiUsage";
+import { withErrorReporting } from "./_shared/errors";
 import { JOB_ID_PATTERN, activeJob, createJob, getJob, jobsStartedLastHour, publicJob, updateJob } from "./_shared/jobs";
 import { isAllowedOrigin } from "./_shared/origins";
 import { supabaseRest } from "./_shared/supabase";
@@ -55,7 +56,7 @@ async function startWorker(event: NetlifyEvent, jobId: string): Promise<boolean>
   }
 }
 
-export const handler = async (event: NetlifyEvent & { queryStringParameters?: Record<string, string | undefined> }): Promise<NetlifyResponse> => {
+const handle = async (event: NetlifyEvent & { queryStringParameters?: Record<string, string | undefined> }): Promise<NetlifyResponse> => {
   if (event.httpMethod === "GET") {
     // Status only: a job holds a city's public place list, nothing private.
     const jobId = event.queryStringParameters?.jobId || "";
@@ -108,3 +109,6 @@ export const handler = async (event: NetlifyEvent & { queryStringParameters?: Re
     return json(500, { error: "Couldn't start generating places" });
   }
 };
+
+// Errors and 5xx answers go to Sentry when SENTRY_DSN is set (_shared/errors.ts).
+export const handler = withErrorReporting("city-places", handle);
