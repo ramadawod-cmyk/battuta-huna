@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { reportError } from "../lib/errorReporting";
 import { useNavigate } from "react-router-dom";
 import heroIllustration from "../assets/plan/hero-illustration.svg";
 import sendArrow from "../assets/plan/send-arrow.svg";
@@ -567,6 +568,7 @@ export default function Plan() {
           const [siteResult, activityResult] = await Promise.all([
             ensureCitySites(cityId, leg.city, leg.country_id, leg.country).catch((err) => {
               track("Places Suggested Failed", { city: leg.city, message: err instanceof Error ? err.message : String(err) });
+              reportError(err, { where: "loadPlaces", city: leg.city });
               return [] as Site[];
             }),
             ensureCityActivities(cityId, leg.city, leg.country_id, leg.country).catch((err) => {
@@ -707,6 +709,7 @@ export default function Plan() {
       const message = err instanceof Error ? err.message : t("plan.errBuildGeneric");
       setError(message);
       track("Trip Save Failed", { city: partial.legs[0].city, message });
+      reportError(err, { where: "buildTrip", city: partial.legs[0].city });
       setPhase("selecting");
     }
   }

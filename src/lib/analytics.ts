@@ -1,5 +1,6 @@
 import mixpanel from "mixpanel-browser";
 import { getDeviceId } from "./device";
+import { visitSource } from "./beta";
 
 // Separate Mixpanel projects per environment, routed by hostname — mirrors the legacy PWA's
 // approach exactly (see index.html in the original repo) so staging/production data doesn't mix.
@@ -26,6 +27,16 @@ export function initAnalytics(): void {
 
   const deviceId = getDeviceId();
   mixpanel.register({ device_id: deviceId });
+  // Which channel and video brought this visitor (?src= / ?v= on the link, or the referring site):
+  // the first one is kept for the person, every later visit's for its own events.
+  const { source, campaign } = visitSource(window.location.search, document.referrer);
+  if (source || campaign) {
+    mixpanel.register({ visit_source: source, visit_campaign: campaign });
+    mixpanel.register_once({ first_source: source, first_campaign: campaign });
+  } else {
+    mixpanel.unregister("visit_source");
+    mixpanel.unregister("visit_campaign");
+  }
   // identify() with no argument must be called before any people.* call, or the SDK no-ops them.
   mixpanel.identify();
   mixpanel.people.set_once({ "First Visit": new Date().toISOString(), "Device ID": deviceId });

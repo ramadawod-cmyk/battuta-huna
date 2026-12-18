@@ -8,11 +8,13 @@ import { AuthProvider } from './lib/AuthContext'
 import { CityProvider } from './lib/CityContext'
 import { LanguageProvider } from './lib/LanguageContext'
 import { initAnalytics } from './lib/analytics'
+import { initErrorReporting } from './lib/errorReporting'
 import { isComingSoonHost } from './lib/comingSoon'
 import BetaGate, { pendingInvite } from './components/BetaGate'
 import { rememberVisitSource } from './lib/betaApi'
 
 initAnalytics()
+initErrorReporting()
 // Before any page tidies the link: where this visit came from (for the waitlist).
 rememberVisitSource()
 

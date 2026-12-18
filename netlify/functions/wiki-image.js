@@ -75,7 +75,7 @@ async function wikiApi(url, attempts = 4) {
 // Failures must not be cached, or one busy moment leaves places without pictures for a day.
 const NO_STORE = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' };
 
-exports.handler = async function(event) {
+async function handle(event) {
   const params = event.queryStringParameters || {};
   const headers = {
     'Content-Type': 'application/json',
@@ -209,3 +209,6 @@ exports.handler = async function(event) {
     return { statusCode: 500, headers: NO_STORE, body: JSON.stringify({ error: e.message }) };
   }
 };
+
+// Errors and 5xx answers go to Sentry when SENTRY_DSN is set (_shared/errors.ts).
+exports.handler = require("./_shared/errors").withErrorReporting("wiki-image", handle);

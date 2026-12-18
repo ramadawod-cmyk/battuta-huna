@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { reportError } from "../lib/errorReporting";
 import { canApplyEdit, type EditAllowance } from "../lib/editAllowance";
 import sendArrow from "../assets/plan/send-arrow.svg";
 import BrandMark from "./BrandMark";
@@ -116,9 +117,13 @@ export default function TripChat({
       ]);
       if (res.versions) setVersions(res.versions);
       if (res.allowance !== undefined) setAllowance(res.allowance);
+      if (added.some((m) => m.edit_status === "pending")) track("Trip Chat Edit Proposed", { trip_id: tripId });
     } catch (err) {
       setInput(text);
       const code = err instanceof TripChatError ? err.code : null;
+      track("Trip Chat Failed", { trip_id: tripId, code: code ?? "error" });
+      // A rate limit or a busy AI is expected; anything else is a fault to look at.
+      if (code !== "rate_limited" && code !== "ai_busy") reportError(err, { where: "tripChat", trip_id: tripId });
       setError(t(code === "rate_limited" ? "tripChat.errorLimit" : code === "ai_busy" ? "tripChat.errorBusy" : "tripChat.errorGeneric"));
     } finally {
       setSending(null);

@@ -152,7 +152,7 @@ async function writeOwnTrip(event, headers, deviceId, tripId, method, body) {
   return null;
 }
 
-exports.handler = async function(event) {
+async function handleRequest(event) {
   dbErrors = [];
   const result = await handle(event);
   if (dbErrors.length > 0 && result && result.statusCode < 300) {
@@ -513,3 +513,6 @@ async function handle(event) {
     return { statusCode: 500, headers, body: JSON.stringify({ error: e.message }) };
   }
 };
+
+// Errors and 5xx answers go to Sentry when SENTRY_DSN is set (_shared/errors.ts).
+exports.handler = require("./_shared/errors").withErrorReporting("supabase-proxy", handleRequest);

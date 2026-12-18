@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { withErrorReporting } from "./_shared/errors";
 import { isAllowedOrigin } from "./_shared/origins";
 import { supabaseRest } from "./_shared/supabase";
 import { TEXT_SEARCH_FIELDS, TEXT_SEARCH_URL, parseTextSearch, textSearchBody, type LookupResult } from "../../src/lib/googlePlacesApi";
@@ -93,7 +94,7 @@ async function lookUp(key: string, place: { name: string; lat: number | null; ln
   return parseTextSearch(await res.json());
 }
 
-export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => {
+const handle = async (event: NetlifyEvent): Promise<NetlifyResponse> => {
   if (!isAllowedOrigin(header(event, "origin"))) return json(403, { error: "Origin not allowed" });
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
   if ((event.body || "").length > 20_000) return json(413, { error: "Request too large" });
@@ -159,3 +160,6 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
   if (failures === places.length) return json(502, { error: "Place lookup failed", code: "places_failed" });
   return json(200, { results });
 };
+
+// Errors and 5xx answers go to Sentry when SENTRY_DSN is set (_shared/errors.ts).
+export const handler = withErrorReporting("places-lookup", handle);

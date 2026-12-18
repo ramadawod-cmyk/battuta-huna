@@ -1,4 +1,5 @@
 import { supabaseRest } from "./_shared/supabase";
+import { withErrorReporting } from "./_shared/errors";
 import { PLACE_DETAILS_FIELDS, isPlaceId, toPlaceMatch } from "../../src/lib/googlePlacesApi";
 
 /*
@@ -47,7 +48,7 @@ async function refreshOne(key: string, table: string, row: Row): Promise<"update
   return saved?.ok ? "updated" : "failed";
 }
 
-export const handler = async () => {
+const handle = async () => {
   const key = process.env.GOOGLE_PLACES_KEY;
   if (!key) {
     console.log("[refresh-place-locations] GOOGLE_PLACES_KEY not set; nothing to do");
@@ -79,3 +80,6 @@ export const handler = async () => {
   console.log("[refresh-place-locations]", JSON.stringify({ ...counts, tripsUpdated: trips }));
   return { statusCode: 200, body: JSON.stringify({ ...counts, tripsUpdated: trips }) };
 };
+
+// Errors and 5xx answers go to Sentry when SENTRY_DSN is set (_shared/errors.ts).
+export const handler = withErrorReporting("refresh-place-locations", handle);

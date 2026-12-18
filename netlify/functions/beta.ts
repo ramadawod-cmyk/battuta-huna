@@ -1,4 +1,5 @@
 import { deviceIdFrom, header, ipHashFrom, json, type NetlifyEvent, type NetlifyResponse } from "./_shared/aiUsage";
+import { withErrorReporting } from "./_shared/errors";
 import { isAllowedOrigin } from "./_shared/origins";
 import { supabaseRest } from "./_shared/supabase";
 import { WAITLIST_COUNTRIES, isInviteCode, normalizeEmail } from "../../src/lib/beta";
@@ -98,7 +99,7 @@ async function sendFeedback(body: Record<string, unknown>, event: NetlifyEvent):
   return json(200, { ok: true });
 }
 
-export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => {
+const handle = async (event: NetlifyEvent): Promise<NetlifyResponse> => {
   if (!isAllowedOrigin(header(event, "origin"))) return json(403, { error: "Origin not allowed" });
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
   if ((event.body || "").length > 4000) return json(413, { error: "Request too large" });
@@ -118,3 +119,6 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
     return json(500, { error: "Something went wrong" });
   }
 };
+
+// Errors and 5xx answers go to Sentry when SENTRY_DSN is set (_shared/errors.ts).
+export const handler = withErrorReporting("beta", handle);
