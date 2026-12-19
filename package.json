@@ -23,6 +23,7 @@
     "react-router-dom": "^7.18.2"
   },
   "devDependencies": {
+    "@sentry/vite-plugin": "^11.28.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/mixpanel-browser": "^2.60.0",
     "@types/node": "^24.13.3",
