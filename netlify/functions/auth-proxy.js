@@ -55,13 +55,21 @@ async function handle(event) {
   try {
     // ── SEND SIGN-IN EMAIL ────────────────────────────────
     // One email carries both a 6-digit code (typed into the app: works inside the iPhone home-screen
-    // app, where a link would open Safari instead) and the link, once the Supabase email templates
-    // include {{ .Token }}. Creates the account on first use.
+    // app, where a link would open Safari instead) and the link. Creates the account on first use.
+    // Supabase hands the email to send-email.ts (its Send Email hook), which writes it in the site
+    // language: for a new account that comes from `data` (saved on the account), for an existing
+    // one from the profile, updated here first.
     if (action === 'sendOtp') {
       if (typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return { statusCode: 400, headers, body: JSON.stringify({ error: 'invalid_email' }) };
       }
-      const res = await supabaseRequest('/auth/v1/otp', 'POST', { email, create_user: true });
+      const { language } = JSON.parse(event.body || '{}');
+      const lang = language === 'ar' ? 'ar' : 'en';
+      await supabaseRequest(
+        `/rest/v1/profiles?email=eq.${encodeURIComponent(email.trim().toLowerCase())}`,
+        'PATCH', { language: lang }, SERVICE, { Prefer: 'return=minimal' }
+      ).catch(() => {}); // Best effort: the email falls back to the account's language.
+      const res = await supabaseRequest('/auth/v1/otp', 'POST', { email, create_user: true, data: { language: lang } });
       if (res.status !== 200 && res.status !== 204) {
         return { statusCode: 400, headers, body: JSON.stringify({ error: res.body?.msg || res.body?.error_description || 'Failed to send link' }) };
       }
