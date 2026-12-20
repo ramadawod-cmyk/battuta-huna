@@ -306,7 +306,7 @@ export default function TripDetail() {
       )}
 
       {/* A guest's trip lives only on this device until they sign in (M8): ask, never block. */}
-      {!authLoading && !session && !showingOfflineCopy && <SignInPrompt source="trip" />}
+      {!authLoading && !session && !showingOfflineCopy && <SignInPrompt />}
 
       {!builtOffer && askFeedback && trip && <FeedbackCard tripId={trip.id} onClose={() => setAskFeedback(false)} />}
 

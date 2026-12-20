@@ -8,7 +8,8 @@ import Button from "../components/Button";
 import BrandMark from "../components/BrandMark";
 import PlanDatePicker from "../components/PlanDatePicker";
 import PlanSuggestionsPanel from "../components/PlanSuggestionsPanel";
-import SignInPrompt, { SIGN_IN_AFTER_MESSAGES, chatPromptDismissed } from "../components/SignInPrompt";
+import PlanWaitScreen from "../components/PlanWaitScreen";
+import { migrateDeviceTrips } from "../lib/session";
 import { AiTaskError, aiTask, db } from "../lib/api";
 import { ensureCitySites } from "../lib/sites";
 import { activityToCandidate, ensureCityActivities } from "../lib/activities";
@@ -275,7 +276,11 @@ export default function Plan() {
   const [step, setStep] = useState<Step>("city");
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [chatSignInDismissed, setChatSignInDismissed] = useState(chatPromptDismissed);
+  // A guest waiting on their trip or places sees the sign-up offer (PlanWaitScreen) instead of the
+  // planner; builtTripId holds a finished trip until that screen lets them through.
+  const [wait, setWait] = useState<"auto" | "browse" | null>(null);
+  const waitRef = useRef<typeof wait>(null);
+  const [builtTripId, setBuiltTripId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [partial, setPartial] = useState<PlanPartial | null>(null);
   // Set the instant a suggestion chip with an already-known destination (currently just Umrah --
@@ -543,7 +548,30 @@ export default function Plan() {
   async function chooseBrowse() {
     setMessages((prev) => [...prev, { role: "user", content: t("plan.pickMyselfEcho"), time: nowLabel() }]);
     setPlaceFilters(interests);
+    if (!session) startWait("browse");
     setPhase("selecting");
+  }
+
+  function startWait(mode: "auto" | "browse") {
+    waitRef.current = mode;
+    setWait(mode);
+  }
+
+  function endWait() {
+    waitRef.current = null;
+    setWait(null);
+  }
+
+  // Leaving the wait screen: on to the finished trip, or to the place list.
+  async function continueFromWait() {
+    if (wait === "auto" && builtTripId) {
+      // Signed in while the build was running: the trip may have been saved just after this
+      // device's trips moved to the account, so move them once more.
+      if (session?.access_token) await migrateDeviceTrips(session.access_token);
+      navigate(`/trip/${builtTripId}`, { state: { justBuilt: true } });
+      return;
+    }
+    endWait();
   }
 
   async function chooseAutoBuild() {
@@ -551,6 +579,7 @@ export default function Plan() {
       ...prev,
       { role: "user", content: t("plan.buildForMeEcho"), time: nowLabel() },
     ]);
+    if (!session) startWait("auto");
     if (sitesPromiseRef.current) await sitesPromiseRef.current;
     buildTrip();
   }
@@ -619,7 +648,10 @@ export default function Plan() {
   }
 
   async function buildTrip() {
-    if (!partial) return;
+    if (!partial) {
+      endWait();
+      return;
+    }
     setPhase("building");
     setError(null);
     const chosen = sites.filter((s) => selectedPlaces.has(s.name));
@@ -706,14 +738,27 @@ export default function Plan() {
         duration: itinerary.duration,
         logged_in: !!session,
       });
-      navigate(`/trip/${tripId}`, { state: { justBuilt: true } });
+      if (waitRef.current === "auto") setBuiltTripId(tripId);
+      else navigate(`/trip/${tripId}`, { state: { justBuilt: true } });
     } catch (err) {
       const message = err instanceof Error ? err.message : t("plan.errBuildGeneric");
       setError(message);
       track("Trip Save Failed", { city: partial.legs[0].city, message });
       reportError(err, { where: "buildTrip", city: partial.legs[0].city });
+      endWait();
       setPhase("selecting");
     }
+  }
+
+  if (wait) {
+    return (
+      <PlanWaitScreen
+        mode={wait}
+        destination={partial ? legsLabel(partial.legs) : ""}
+        ready={wait === "auto" ? builtTripId !== null : !loadingSites}
+        onContinue={continueFromWait}
+      />
+    );
   }
 
   if (phase === "landing") {
@@ -831,13 +876,6 @@ export default function Plan() {
                 </div>
               </BotRow>
             )}
-
-            {!session && !chatSignInDismissed && !sending &&
-              messages.filter((m) => m.role === "user").length >= SIGN_IN_AFTER_MESSAGES && (
-                <BotRow>
-                  <SignInPrompt source="chat" onDismiss={() => setChatSignInDismissed(true)} />
-                </BotRow>
-              )}
 
             {!sending && step === "party" && (
               <BotRow>
