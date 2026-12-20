@@ -5,7 +5,7 @@ const https = require('https');
 // the anon key until SUPABASE_SERVICE_ROLE_KEY is set). See supabase-proxy.js's dbKeyHeaders.
 const SERVICE = Symbol('service');
 
-function supabaseRequest(path, method, body, token) {
+function supabaseRequest(path, method, body, token, extraHeaders) {
   return new Promise((resolve, reject) => {
     const url = new URL(process.env.SUPABASE_URL + path);
     const payload = body ? JSON.stringify(body) : null;
@@ -19,6 +19,7 @@ function supabaseRequest(path, method, body, token) {
       headers['apikey'] = process.env.SUPABASE_ANON_KEY;
       headers['Authorization'] = 'Bearer ' + (token || process.env.SUPABASE_ANON_KEY);
     }
+    Object.assign(headers, extraHeaders || {});
     if (payload) headers['Content-Length'] = Buffer.byteLength(payload);
 
     const req = https.request({
@@ -52,12 +53,15 @@ async function handle(event) {
   const deviceIdHeader = event.headers['x-device-id'];
 
   try {
-    // ── SEND MAGIC LINK ───────────────────────────────────
+    // ── SEND SIGN-IN EMAIL ────────────────────────────────
+    // One email carries both a 6-digit code (typed into the app: works inside the iPhone home-screen
+    // app, where a link would open Safari instead) and the link, once the Supabase email templates
+    // include {{ .Token }}. Creates the account on first use.
     if (action === 'sendOtp') {
-      const res = await supabaseRequest('/auth/v1/magiclink', 'POST', {
-        email,
-        options: { shouldCreateUser: true }
-      });
+      if (typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return { statusCode: 400, headers, body: JSON.stringify({ error: 'invalid_email' }) };
+      }
+      const res = await supabaseRequest('/auth/v1/otp', 'POST', { email, create_user: true });
       if (res.status !== 200 && res.status !== 204) {
         return { statusCode: 400, headers, body: JSON.stringify({ error: res.body?.msg || res.body?.error_description || 'Failed to send link' }) };
       }
@@ -74,6 +78,55 @@ async function handle(event) {
         return { statusCode: 400, headers, body: JSON.stringify({ error: errMsg }) };
       }
       return { statusCode: 200, headers, body: JSON.stringify({ session: res.body }) };
+    }
+
+    // ── CHECK THE 6-DIGIT CODE ────────────────────────────
+    if (action === 'verifyCode') {
+      const code = typeof token === 'string' ? token.replace(/\s/g, '') : '';
+      if (typeof email !== 'string' || !/^\d{6,10}$/.test(code)) {
+        return { statusCode: 400, headers, body: JSON.stringify({ error: 'invalid_code' }) };
+      }
+      const res = await supabaseRequest('/auth/v1/verify', 'POST', { email, token: code, type: 'email' });
+      if (res.status !== 200 || !res.body?.access_token) {
+        return { statusCode: 400, headers, body: JSON.stringify({ error: 'wrong_code' }) };
+      }
+      return { statusCode: 200, headers, body: JSON.stringify({ session: res.body }) };
+    }
+
+    // ── SAVE PROFILE (name, country, language, source, marketing consent) ──
+    // The account comes from the verified access token. Consent is stored with the time it was
+    // given or withdrawn, for the privacy policy.
+    if (action === 'saveProfile') {
+      const { accessToken, profile } = JSON.parse(event.body || '{}');
+      if (!accessToken || !profile || typeof profile !== 'object') {
+        return { statusCode: 400, headers, body: JSON.stringify({ error: 'Missing accessToken or profile' }) };
+      }
+      const userRes = await supabaseRequest('/auth/v1/user', 'GET', null, accessToken);
+      const user = userRes.status === 200 ? userRes.body : null;
+      if (!user?.id) return { statusCode: 401, headers, body: JSON.stringify({ error: 'Invalid token' }) };
+      const text = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
+      const row = {
+        user_id: user.id,
+        email: user.email || null,
+        name: text(profile.name, 120),
+        country: text(profile.country, 8),
+        language: profile.language === 'ar' ? 'ar' : profile.language === 'en' ? 'en' : undefined,
+        first_source: text(profile.firstSource, 60),
+        first_campaign: text(profile.firstCampaign, 120),
+        signup_source: text(profile.signupSource, 40),
+        updated_at: new Date().toISOString(),
+      };
+      if (typeof profile.marketingConsent === 'boolean') {
+        row.marketing_consent = profile.marketingConsent;
+        row.marketing_consent_at = row.updated_at;
+      }
+      Object.keys(row).forEach((k) => row[k] === undefined && delete row[k]);
+      // Upsert: a returning traveller's existing values are only overwritten by ones sent now.
+      const res = await supabaseRequest('/rest/v1/profiles?on_conflict=user_id', 'POST', row, SERVICE, {
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      });
+      if (res.status >= 300) return { statusCode: 502, headers, body: JSON.stringify({ error: 'Could not save profile' }) };
+      return { statusCode: 200, headers, body: JSON.stringify({ saved: true }) };
     }
 
     // ── GET USER FROM TOKEN ───────────────────────────────

@@ -7,6 +7,7 @@ import ComingSoon from './pages/ComingSoon'
 import { AuthProvider } from './lib/AuthContext'
 import { CityProvider } from './lib/CityContext'
 import { LanguageProvider } from './lib/LanguageContext'
+import { SignInProvider } from './lib/SignInContext'
 import { initAnalytics } from './lib/analytics'
 import { initErrorReporting } from './lib/errorReporting'
 import { isComingSoonHost } from './lib/comingSoon'
@@ -26,9 +27,11 @@ const fullApp = (
   <BrowserRouter>
     <LanguageProvider>
       <AuthProvider>
-        <CityProvider>
-          <App />
-        </CityProvider>
+        <SignInProvider>
+          <CityProvider>
+            <App />
+          </CityProvider>
+        </SignInProvider>
       </AuthProvider>
     </LanguageProvider>
   </BrowserRouter>

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
 import ToggleSwitch from "../components/ToggleSwitch";
 import { useAuth } from "../lib/AuthContext";
+import { useSignIn } from "../lib/SignInContext";
 import { useCity } from "../lib/CityContext";
 import { useTranslation } from "../lib/LanguageContext";
 import { LANGUAGES, LANGUAGE_NAMES } from "../lib/i18n/translate";
@@ -50,7 +50,7 @@ function Row({ title, description, control }: RowProps) {
 }
 
 export default function Settings() {
-  const navigate = useNavigate();
+  const { openSignIn } = useSignIn();
   const { session, signOut } = useAuth();
   const { city, sites } = useCity();
   const { language, setLanguage, t } = useTranslation();
@@ -112,8 +112,7 @@ export default function Settings() {
                   <button
                     type="button"
                     onClick={() => {
-                      track("Auth Screen Opened", { source: "settings_manual" });
-                      navigate("/auth");
+                      openSignIn("settings");
                     }}
                     className="h-[40px] w-[120px] rounded-[14px] border-[1.5px] border-text-primary text-[14px] font-bold tracking-[0.56px] text-text-secondary bg-transparent hover:opacity-80 transition-opacity shrink-0"
                   >
