@@ -1,0 +1,622 @@
+{
+  "allowance.left": {
+    "en": "{left} of {total} free changes left on this trip",
+    "ar": "التعديلات المجانية المتبقية لهذه الرحلة: {left} من {total}",
+    "reviewed": "2026-12-20"
+  },
+  "allowance.limitBody": {
+    "en": "You can still ask Battuta questions. Coming soon, the trip pass will give you unlimited changes, offline access and printing.",
+    "ar": "لا يزال بإمكانك طرح الأسئلة على بطوطة. قريبًا، ستتيح لك تذكرة الرحلة إجراء تعديلات غير محدودة والاطلاع على البرنامج دون إنترنت وطباعته.",
+    "reviewed": "2026-12-20"
+  },
+  "allowance.limitTitle": {
+    "en": "You've used all {total} free changes for this trip",
+    "ar": "استخدمت جميع التعديلات المجانية ({total}) لهذه الرحلة",
+    "reviewed": "2026-12-20"
+  },
+  "allowance.pass": {
+    "en": "Trip pass: unlimited changes",
+    "ar": "تذكرة الرحلة: تعديلات غير محدودة",
+    "reviewed": "2026-12-20"
+  },
+  "allowance.unlockToApply": {
+    "en": "Unlock to apply change",
+    "ar": "فعّل التذكرة لتطبيق التعديل",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.month1": {
+    "en": "January",
+    "ar": "يناير",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.month10": {
+    "en": "October",
+    "ar": "أكتوبر",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.month11": {
+    "en": "November",
+    "ar": "نوفمبر",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.month12": {
+    "en": "December",
+    "ar": "ديسمبر",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.month2": {
+    "en": "February",
+    "ar": "فبراير",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.month3": {
+    "en": "March",
+    "ar": "مارس",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.month4": {
+    "en": "April",
+    "ar": "أبريل",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.month5": {
+    "en": "May",
+    "ar": "مايو",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.month6": {
+    "en": "June",
+    "ar": "يونيو",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.month7": {
+    "en": "July",
+    "ar": "يوليو",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.month8": {
+    "en": "August",
+    "ar": "أغسطس",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.month9": {
+    "en": "September",
+    "ar": "سبتمبر",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.nextMonth": {
+    "en": "Next month",
+    "ar": "الشهر التالي",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.nextYear": {
+    "en": "Next year",
+    "ar": "السنة التالية",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.previousMonth": {
+    "en": "Previous month",
+    "ar": "الشهر السابق",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.previousYear": {
+    "en": "Previous year",
+    "ar": "السنة السابقة",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.weekday1": {
+    "en": "S",
+    "ar": "أحد",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.weekday2": {
+    "en": "M",
+    "ar": "إثن",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.weekday3": {
+    "en": "T",
+    "ar": "ثلا",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.weekday4": {
+    "en": "W",
+    "ar": "أرب",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.weekday5": {
+    "en": "T",
+    "ar": "خمي",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.weekday6": {
+    "en": "F",
+    "ar": "جمع",
+    "reviewed": "2026-12-20"
+  },
+  "datePicker.weekday7": {
+    "en": "S",
+    "ar": "سبت",
+    "reviewed": "2026-12-20"
+  },
+  "plan.activityBadge": {
+    "en": "Activity",
+    "ar": "نشاط",
+    "reviewed": "2026-12-20"
+  },
+  "plan.budget.budgetFriendly": {
+    "en": "Budget-friendly",
+    "ar": "اقتصادية",
+    "reviewed": "2026-12-20"
+  },
+  "plan.budget.luxury": {
+    "en": "Luxury",
+    "ar": "مرتفعة",
+    "reviewed": "2026-12-20"
+  },
+  "plan.budget.midRange": {
+    "en": "Mid-range",
+    "ar": "متوسطة",
+    "reviewed": "2026-12-20"
+  },
+  "plan.budgetLabel": {
+    "en": "Budget",
+    "ar": "الميزانية",
+    "reviewed": "2026-12-20"
+  },
+  "plan.buildCta": {
+    "en": "Create my itinerary",
+    "ar": "أنشئ برنامج رحلتي",
+    "reviewed": "2026-12-20"
+  },
+  "plan.buildForMeEcho": {
+    "en": "Plan it for me. I'll edit it later.",
+    "ar": "خطّط لي الرحلة، وسأعدّل البرنامج لاحقًا.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.buildingCta": {
+    "en": "Creating your itinerary…",
+    "ar": "جارٍ إعداد برنامج رحلتك…",
+    "reviewed": "2026-12-20"
+  },
+  "plan.continue": {
+    "en": "Continue",
+    "ar": "متابعة",
+    "reviewed": "2026-12-20"
+  },
+  "plan.day": {
+    "en": "day",
+    "ar": "يوم",
+    "reviewed": "2026-12-20"
+  },
+  "plan.days": {
+    "en": "days",
+    "ar": "أيام",
+    "reviewed": "2026-12-20"
+  },
+  "plan.durationLabel": {
+    "en": "{count} days",
+    "ar": "عدد الأيام: {count}",
+    "reviewed": "2026-12-20"
+  },
+  "plan.errAiBusy": {
+    "en": "Battuta is busy right now. Please try again in a minute.",
+    "ar": "بطوطة مشغول الآن. حاول مرة أخرى بعد دقيقة.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.errAiRateLimited": {
+    "en": "You've reached the planning limit for now. Please try again in a little while.",
+    "ar": "وصلت إلى الحد المؤقت للتخطيط. حاول مرة أخرى بعد قليل.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.errBuildGeneric": {
+    "en": "Couldn't create your itinerary. Please try again.",
+    "ar": "تعذّر إعداد برنامج رحلتك. حاول مرة أخرى.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.errGeneric": {
+    "en": "Something went wrong. Please try again.",
+    "ar": "حدث خطأ. حاول مرة أخرى.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.errLoadPlaces": {
+    "en": "Couldn't load places for this trip.",
+    "ar": "تعذّر تحميل أماكن الرحلة.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.errNoPlacesFit": {
+    "en": "Couldn't create an itinerary with the available places. Please try again.",
+    "ar": "تعذّر إعداد برنامج رحلة بالأماكن المتاحة. حاول مرة أخرى.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.errSaveTrip": {
+    "en": "Couldn't save the trip.",
+    "ar": "تعذّر حفظ الرحلة.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.familyDetailsPlaceholder": {
+    "en": "e.g. 2 kids, ages 4 and 7",
+    "ar": "مثلًا: طفلان بعمر 4 و7 سنوات",
+    "reviewed": "2026-12-20"
+  },
+  "plan.findingPlaces": {
+    "en": "Finding places in {legs}…",
+    "ar": "نبحث عن أماكن في {legs}…",
+    "reviewed": "2026-12-20"
+  },
+  "plan.flexibleDates": {
+    "en": "flexible dates",
+    "ar": "تواريخ مرنة",
+    "reviewed": "2026-12-20"
+  },
+  "plan.followupPlaceholder": {
+    "en": "e.g. I’d love to visit Petra, or nothing specific",
+    "ar": "مثلًا: أود زيارة البتراء، أو لا شيء محدد",
+    "reviewed": "2026-12-20"
+  },
+  "plan.group.couple": {
+    "en": "Couple",
+    "ar": "لشخصين",
+    "reviewed": "2026-12-20"
+  },
+  "plan.group.family": {
+    "en": "Family",
+    "ar": "عائلية",
+    "reviewed": "2026-12-20"
+  },
+  "plan.group.friends": {
+    "en": "Friends",
+    "ar": "مع الأصدقاء",
+    "reviewed": "2026-12-20"
+  },
+  "plan.group.solo": {
+    "en": "Solo",
+    "ar": "فردية",
+    "reviewed": "2026-12-20"
+  },
+  "plan.heroEyebrow": {
+    "en": "Your AI travel planner",
+    "ar": "مساعدك الذكي لتخطيط السفر",
+    "reviewed": "2026-12-20"
+  },
+  "plan.heroSubtitle": {
+    "en": "Tell us about your trip. Battuta will help you build an itinerary around the things you enjoy and the way you like to travel.",
+    "ar": "أخبرنا عن رحلتك، وسيساعدك بطوطة على إعداد برنامج يناسب اهتماماتك وأسلوبك في السفر.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.heroTitle": {
+    "en": "Where are we going next?",
+    "ar": "إلى أين نسافر هذه المرة؟",
+    "reviewed": "2026-12-20"
+  },
+  "plan.inputPlaceholder": {
+    "en": "Try \"Plan a 5-day trip to Amman for two\"",
+    "ar": "جرّب: \"خطّط لي رحلة إلى عمّان لمدة 5 أيام لشخصين\"",
+    "reviewed": "2026-12-20"
+  },
+  "plan.mode.buildDesc": {
+    "en": "Get a complete itinerary that you can edit later.",
+    "ar": "احصل على برنامج رحلة متكامل يمكنك تعديله لاحقًا.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.mode.buildTitle": {
+    "en": "Plan it for me",
+    "ar": "خطّط لي الرحلة",
+    "reviewed": "2026-12-20"
+  },
+  "plan.mode.gathering": {
+    "en": "Finding places for your trip…",
+    "ar": "نبحث عن أماكن تناسب رحلتك…",
+    "reviewed": "2026-12-20"
+  },
+  "plan.mode.pickDesc": {
+    "en": "Browse the suggested places and choose what to include.",
+    "ar": "تصفّح الأماكن المقترحة واختر ما تريد زيارته.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.mode.pickTitle": {
+    "en": "Let me pick the places",
+    "ar": "دعني أختار الأماكن",
+    "reviewed": "2026-12-20"
+  },
+  "plan.mustSeeBadge": {
+    "en": "Must-see",
+    "ar": "يستحق الزيارة",
+    "reviewed": "2026-12-20"
+  },
+  "plan.noFamilyDetails": {
+    "en": "I'd rather skip this.",
+    "ar": "أفضّل تخطّي هذه الخطوة.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.noInterests": {
+    "en": "Surprise me.",
+    "ar": "أترك لك الاختيار.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.noSpecificPlace": {
+    "en": "Just this city, nothing specific in mind.",
+    "ar": "هذه المدينة فقط، ولا شيء محدد في بالي.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.noTripExtras": {
+    "en": "No preference.",
+    "ar": "لا تفضيلات محددة.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.originLabel": {
+    "en": "Flying from (optional)",
+    "ar": "مدينة المغادرة (اختياري)",
+    "reviewed": "2026-12-20"
+  },
+  "plan.originPlaceholder": {
+    "en": "e.g. Dubai",
+    "ar": "مثلاً: دبي",
+    "reviewed": "2026-12-20"
+  },
+  "plan.pace.relaxed": {
+    "en": "Relaxed",
+    "ar": "هادئة",
+    "reviewed": "2026-12-20"
+  },
+  "plan.pace.strict": {
+    "en": "Full schedule",
+    "ar": "برنامج حافل",
+    "reviewed": "2026-12-20"
+  },
+  "plan.pickMyselfEcho": {
+    "en": "I'll pick the places myself.",
+    "ar": "سأختار الأماكن بنفسي.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.placesSelected": {
+    "en": "Places ({count} selected)",
+    "ar": "الأماكن ({count} ضمن الاختيارات)",
+    "reviewed": "2026-12-20"
+  },
+  "plan.planningHeading": {
+    "en": "Planning {legs}",
+    "ar": "نخطّط لرحلتك إلى {legs}",
+    "reviewed": "2026-12-20"
+  },
+  "plan.q.dates": {
+    "en": "When are you planning to travel?",
+    "ar": "متى تخطّط للسفر؟",
+    "reviewed": "2026-12-20"
+  },
+  "plan.q.familyDetails": {
+    "en": "How many children are travelling, and how old are they? This helps me suggest places they'll enjoy.",
+    "ar": "كم عدد الأطفال المسافرين وما أعمارهم؟ يساعدني ذلك على اقتراح أماكن تناسبهم.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.q.followup": {
+    "en": "Any places or experiences you don't want to miss?",
+    "ar": "هل هناك أماكن أو تجارب لا تريد تفويتها؟",
+    "reviewed": "2026-12-20"
+  },
+  "plan.q.interests": {
+    "en": "What are you interested in? Choose as many options as you like, or skip this step.",
+    "ar": "ما اهتماماتك؟ اختر ما يناسبك، أو تخطَّ هذه الخطوة.",
+    "reviewed": "2026-12-20"
+  },
+  "plan.q.mode": {
+    "en": "Would you like to choose the places yourself, or have me put together an itinerary you can edit?",
+    "ar": "هل تفضّل اختيار الأماكن بنفسك أم أن أعدّ لك برنامجًا يمكنك تعديله؟",
+    "reviewed": "2026-12-20"
+  },
+  "plan.q.pace": {
+    "en": "Do you prefer a relaxed trip or a full schedule?",
+    "ar": "هل تفضّل رحلة هادئة أم برنامجًا حافلًا؟",
+    "reviewed": "2026-12-20"
+  },
+  "plan.q.party": {
+    "en": "Are you travelling solo or with someone?",
+    "ar": "هل ستسافر بمفردك أم برفقة أحد؟",
+    "reviewed": "2026-12-20"
+  },
+  "plan.q.tripExtras": {
+    "en": "What's your budget, and where are you flying from?",
+    "ar": "ما ميزانيتك، ومن أين ستسافر بالطائرة؟",
+    "reviewed": "2026-12-20"
+  },
+  "plan.replyPlaceholder": {
+    "en": "Reply to Battuta…",
+    "ar": "اكتب ردك…",
+    "reviewed": "2026-12-20"
+  },
+  "plan.send": {
+    "en": "Send",
+    "ar": "إرسال",
+    "reviewed": "2026-12-20"
+  },
+  "plan.suggestion.couples": {
+    "en": "Couples getaway",
+    "ar": "رحلة لشخصين",
+    "reviewed": "2026-12-20"
+  },
+  "plan.suggestion.family": {
+    "en": "Family vacation",
+    "ar": "رحلة عائلية",
+    "reviewed": "2026-12-20"
+  },
+  "plan.suggestion.solo": {
+    "en": "Solo trip",
+    "ar": "رحلة فردية",
+    "reviewed": "2026-12-20"
+  },
+  "plan.suggestion.umrah": {
+    "en": "Umrah trip",
+    "ar": "رحلة عمرة",
+    "reviewed": "2026-12-20"
+  },
+  "plan.suggestion.visitCity": {
+    "en": "Plan a trip to {city}",
+    "ar": "خطّط لرحلة إلى {city}",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.actionFailed": {
+    "en": "Couldn't complete this action. Please try again.",
+    "ar": "تعذّر إكمال الإجراء. حاول مرة أخرى.",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.applied": {
+    "en": "Change applied",
+    "ar": "تم تعديل برنامج الرحلة",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.apply": {
+    "en": "Apply",
+    "ar": "تطبيق",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.cancel": {
+    "en": "Cancel",
+    "ar": "إلغاء",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.cancelled": {
+    "en": "Change not applied",
+    "ar": "لم يُطبّق التعديل",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.close": {
+    "en": "Close chat",
+    "ar": "إغلاق المحادثة",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.editAdd": {
+    "en": "Day {day}: add {name} at {time}",
+    "ar": "اليوم {day}: إضافة {name} الساعة {time}",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.editMove": {
+    "en": "Move {name} from day {day} to day {toDay}, {time}",
+    "ar": "نقل {name} من اليوم {day} إلى اليوم {toDay} الساعة {time}",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.editRemove": {
+    "en": "Day {day}: remove {name}",
+    "ar": "اليوم {day}: حذف {name}",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.editReplace": {
+    "en": "Day {day}: replace {name} with {newName} at {time}",
+    "ar": "اليوم {day}: استبدال {name} بـ {newName} الساعة {time}",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.editRetime": {
+    "en": "Day {day}: {name} at {time}",
+    "ar": "اليوم {day}: {name} الساعة {time}",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.editRetimeFor": {
+    "en": "Day {day}: {name} at {time}, for {duration}",
+    "ar": "اليوم {day}: {name} الساعة {time} لمدة {duration}",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.editTitle": {
+    "en": "Suggested change",
+    "ar": "تعديل مقترح",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.empty": {
+    "en": "Ask me about places, travel times, food, prayer or activities for your family. I can help with other travel questions too.",
+    "ar": "اسألني عن الأماكن، وأوقات التنقل، والطعام، والصلاة، أو الأنشطة المناسبة لعائلتك. يمكنك أيضًا طرح أسئلة أخرى عن السفر.",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.errorBusy": {
+    "en": "Battuta is busy right now. Please try again in a moment.",
+    "ar": "بطوطة مشغول الآن. حاول مرة أخرى بعد قليل.",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.errorGeneric": {
+    "en": "Couldn't send that. Please try again.",
+    "ar": "تعذّر الإرسال. حاول مرة أخرى.",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.errorLimit": {
+    "en": "You've reached the message limit for now. Please try again later.",
+    "ar": "وصلت إلى الحد المؤقت للرسائل. حاول مرة أخرى لاحقًا.",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.headsUp": {
+    "en": "Heads-up",
+    "ar": "تنبيه",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.loadFailed": {
+    "en": "Couldn't load the conversation.",
+    "ar": "تعذّر تحميل المحادثة.",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.open": {
+    "en": "Ask Battuta",
+    "ar": "اسأل بطوطة",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.placeholder": {
+    "en": "Ask about your trip…",
+    "ar": "اسأل عن رحلتك…",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.planChanged": {
+    "en": "Your itinerary has changed since this suggestion, so the change wasn't applied. Ask Battuta again.",
+    "ar": "تغيّر برنامج رحلتك منذ تقديم الاقتراح، لذلك لم يُطبّق التعديل. اطلب من بطوطة اقتراحه مجددًا.",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.send": {
+    "en": "Send",
+    "ar": "إرسال",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.subtitle": {
+    "en": "Ask anything about your trip",
+    "ar": "اسأل عن أي تفاصيل تخص رحلتك",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.suggestion1": {
+    "en": "What can we do with the kids on day 1?",
+    "ar": "ما الأنشطة المناسبة للأطفال في اليوم الأول؟",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.suggestion2": {
+    "en": "Where can we pray near the places we're visiting?",
+    "ar": "أين يمكننا الصلاة بالقرب من الأماكن التي سنزورها؟",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.suggestion3": {
+    "en": "What local food should we try?",
+    "ar": "ما الأطباق المحلية التي تستحق التجربة؟",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.undo": {
+    "en": "Undo",
+    "ar": "تراجع",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.undoBlocked": {
+    "en": "Your itinerary has changed since this edit, so you can't undo it here.",
+    "ar": "تغيّر برنامج رحلتك بعد هذا التعديل، لذا لا يمكنك التراجع عنه هنا.",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.undone": {
+    "en": "Change undone",
+    "ar": "تم التراجع عن التعديل",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.warnLate": {
+    "en": "Day {day} now ends at {endTime}",
+    "ar": "ينتهي برنامج اليوم {day} الآن الساعة {endTime}",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.warnOverlap": {
+    "en": "Day {day}: {name} ends at {endTime}, overlapping with {nextName}",
+    "ar": "اليوم {day}: ينتهي موعد {name} الساعة {endTime} وتتداخل مع موعد {nextName}",
+    "reviewed": "2026-12-20"
+  },
+  "tripChat.warnTravel": {
+    "en": "Day {day}: about {travelMinutes} min from {name} to {nextName}, but only {gapMinutes} min between them",
+    "ar": "اليوم {day}: الطريق من {name} إلى {nextName} يستغرق نحو {travelMinutes} دقيقة، والوقت بينهما {gapMinutes} دقيقة فقط",
+    "reviewed": "2026-12-20"
+  }
+}
