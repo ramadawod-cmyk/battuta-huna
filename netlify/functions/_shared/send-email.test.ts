@@ -35,7 +35,7 @@ describe("verifySignature", () => {
 });
 
 describe("pickLanguage", () => {
-  it("prefers the profile, then the account, then English", () => {
+  it("prefers the account, then the profile, then English", () => {
     expect(pickLanguage("ar", "en")).toBe("ar");
     expect(pickLanguage(null, "ar")).toBe("ar");
     expect(pickLanguage(undefined, undefined)).toBe("en");

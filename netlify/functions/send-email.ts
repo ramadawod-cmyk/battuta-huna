@@ -7,8 +7,9 @@ import { SUPPORT_EMAIL, signInEmail, type EmailLanguage } from "./_shared/emails
 /*
  * Supabase's Send Email hook (M8). Instead of sending sign-in emails itself, Supabase posts them
  * here and we send them through Resend, in the traveller's site language:
- *   1. the profile's language (auth-proxy's sendOtp updates it just before asking for the code),
- *   2. else the language saved on the account when it was created (a first sign-in has no profile),
+ *   1. the language saved on the account (auth-proxy's sendOtp saves the site language there just
+ *      before asking for the code; Supabase saves it on a new account),
+ *   2. else the profile's language (from the last sign-in),
  *   3. else English.
  * Requests are signed (Standard Webhooks); anything unsigned or older than 5 minutes is refused.
  *
@@ -44,8 +45,8 @@ export function verifySignature(
   });
 }
 
-export function pickLanguage(profileLanguage: unknown, accountLanguage: unknown): EmailLanguage {
-  for (const value of [profileLanguage, accountLanguage]) if (value === "ar" || value === "en") return value;
+export function pickLanguage(accountLanguage: unknown, profileLanguage: unknown): EmailLanguage {
+  for (const value of [accountLanguage, profileLanguage]) if (value === "ar" || value === "en") return value;
   return "en";
 }
 
@@ -90,7 +91,8 @@ async function handle(event: NetlifyEvent & { isBase64Encoded?: boolean }): Prom
   const { user, email_data: data } = payload;
   if (!user?.email || !data?.token) return failure(400, "Missing email or code");
 
-  const language = pickLanguage(await profileLanguage(user.id), user.user_metadata?.language);
+  const accountLanguage = user.user_metadata?.language;
+  const language = pickLanguage(accountLanguage, accountLanguage ? null : await profileLanguage(user.id));
   // Every Supabase email we use (sign-up, sign-in) is a code plus a link. Other kinds (password
   // reset, email change) aren't used by the app; they would get the same email.
   // Netlify sets URL to the site's own address, so staging emails use staging's copy of the images.
