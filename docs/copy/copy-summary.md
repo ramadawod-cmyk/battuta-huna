@@ -2,7 +2,7 @@
 
 Generated from `src/lib/i18n/en.ts`, `ar.ts` and `docs/copy/reviewed.json` by `npm run copy:update`. Do not edit by hand.
 
-**388 keys:** 124 reviewed, 0 changed since review, 264 not reviewed.
+**392 keys:** 124 reviewed, 0 changed since review, 268 not reviewed.
 
 | Area | Keys | Reviewed | Changed since review | Not reviewed |
 |---|---|---|---|---|
@@ -33,7 +33,7 @@ Generated from `src/lib/i18n/en.ts`, `ar.ts` and `docs/copy/reviewed.json` by `n
 | share | 20 | 0 | 0 | 20 |
 | sharedTrip | 6 | 0 | 0 | 6 |
 | sidebar | 10 | 0 | 0 | 10 |
-| signIn | 25 | 0 | 0 | 25 |
+| signIn | 29 | 0 | 0 | 29 |
 | siteDetail | 8 | 0 | 0 | 8 |
 | swap | 10 | 0 | 0 | 10 |
 | tag | 7 | 0 | 0 | 7 |

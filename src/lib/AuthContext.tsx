@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   type BhSession,
   getSession,
@@ -10,6 +10,8 @@ import {
 import { identifyUser, resetAnalytics, track } from "./analytics";
 import { flushPendingProfile } from "./profile";
 import { SESSION_EXPIRED_EVENT } from "./api";
+import { SESSION_KEY } from "./sessionStore";
+import { isGooglePopupReturn, takeGoogleReturnMarker } from "./googleSignIn";
 
 type AuthContextValue = {
   session: BhSession | null;
@@ -18,6 +20,8 @@ type AuthContextValue = {
   setSession: (session: BhSession) => void;
   /** Finishes a sign-in made inside the app (email code): stores the session, moves this device's guest trips to the account, and identifies the person in analytics. */
   completeSignIn: (session: BhSession, method: string, source: string) => Promise<void>;
+  /** Google sign-in finishes in a popup; this page then sees the session arrive in shared storage and completes it for `source`. */
+  expectGoogleSignIn: (source: string) => void;
 };
 
 const AuthContext = createContext<AuthContextValue>({
@@ -26,6 +30,7 @@ const AuthContext = createContext<AuthContextValue>({
   signOut: async () => {},
   setSession: () => {},
   completeSignIn: async () => {},
+  expectGoogleSignIn: () => {},
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -37,10 +42,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     handleMagicLinkCallback()
       .then((s) => {
+        // The Google popup: the session is saved, and the page that opened it finishes the sign-in.
+        if (isGooglePopupReturn()) {
+          window.close();
+          if (!s) return;
+        }
         if (s) {
           setSessionState(s);
           identifyUser(s.user);
-          track("Signed In", { method: "magic_link" });
+          track("Signed In", { method: takeGoogleReturnMarker() ? "google" : "magic_link" });
           flushPendingProfile(s.access_token);
         }
       })
@@ -61,6 +71,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
+  // A sign-in or sign-out in another window of the app (such as the Google popup) shows up here.
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  const googleSource = useRef<string | null>(null);
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== SESSION_KEY) return;
+      const next = getSession();
+      if (!next) {
+        if (sessionRef.current) setSessionState(null);
+        return;
+      }
+      if (next.access_token === sessionRef.current?.access_token) return;
+      const source = googleSource.current;
+      googleSource.current = null;
+      if (source) completeSignIn(next, "google", source);
+      else {
+        setSessionState(next);
+        identifyUser(next.user);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const expectGoogleSignIn = (source: string) => {
+    googleSource.current = source;
+  };
+
   const completeSignIn = async (next: BhSession, method: string, source: string) => {
     persistSession(next);
     if (next.user?.id) await migrateDeviceTrips(next.access_token);
@@ -78,7 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ session, loading, signOut, setSession: setSessionState, completeSignIn }}>
+    <AuthContext.Provider value={{ session, loading, signOut, setSession: setSessionState, completeSignIn, expectGoogleSignIn }}>
       {children}
     </AuthContext.Provider>
   );
