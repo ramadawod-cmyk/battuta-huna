@@ -109,7 +109,8 @@ async function handle(event) {
         user_id: user.id,
         email: user.email || null,
         name: text(profile.name, 120),
-        country: text(profile.country, 8),
+        // Netlify's location for this request first; the browser-language guess only off Netlify.
+        country: require('./_shared/geo').visitorCountry(event.headers) || text(profile.country, 8),
         language: profile.language === 'ar' ? 'ar' : profile.language === 'en' ? 'en' : undefined,
         first_source: text(profile.firstSource, 60),
         first_campaign: text(profile.firstCampaign, 120),
