@@ -4,6 +4,7 @@ import { CloudDownload, Pencil, Printer, Share2 } from "lucide-react";
 import { isOffline, isSavedOffline, loadOfflineTrip, refreshOfflineTrip, removeOfflineTrip } from "../lib/offlineTrips";
 import { saveTripForOffline } from "../lib/saveTripOffline";
 import FeedbackCard, { feedbackGiven } from "../components/FeedbackCard";
+import SignInPrompt from "../components/SignInPrompt";
 import BackLink from "../components/BackLink";
 import SiteDetailModal from "../components/SiteDetailModal";
 import ShareTripPanel, { type ShareSource } from "../components/ShareTripPanel";
@@ -303,6 +304,9 @@ export default function TripDetail() {
           {savingOffline === "failed" && <span className="text-primary-orange">{t("offline.saveFailed")}</span>}
         </div>
       )}
+
+      {/* A guest's trip lives only on this device until they sign in (M8): ask, never block. */}
+      {!authLoading && !session && !showingOfflineCopy && <SignInPrompt />}
 
       {!builtOffer && askFeedback && trip && <FeedbackCard tripId={trip.id} onClose={() => setAskFeedback(false)} />}
 

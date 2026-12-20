@@ -2,6 +2,73 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import BrandMark from "./BrandMark";
 import { useTranslation } from "../lib/LanguageContext";
+import { useAuth } from "../lib/AuthContext";
+import { useSignIn } from "../lib/SignInContext";
+
+// Sign-in is always one tap away (M8): a button in the side menu and the mobile top bar that becomes
+// the person's initial once signed in, leading to Settings.
+function AccountButton({ variant, collapsed = false, onNavigate }: { variant: "sidebar" | "header" | "menu"; collapsed?: boolean; onNavigate?: () => void }) {
+  const { session } = useAuth();
+  const { openSignIn } = useSignIn();
+  const { t } = useTranslation();
+
+  if (session) {
+    const email = session.user.email || "";
+    const initial = (email.trim()[0] || "?").toUpperCase();
+    const avatar = (
+      <span className="size-[32px] shrink-0 rounded-full bg-secondary-purple text-white font-bold text-[14px] flex items-center justify-center">{initial}</span>
+    );
+    if (variant === "header") {
+      return (
+        <Link to="/settings" onClick={onNavigate} aria-label={t("signIn.account")} className="flex items-center justify-center size-[40px]">
+          {avatar}
+        </Link>
+      );
+    }
+    return (
+      <Link
+        to="/settings"
+        onClick={onNavigate}
+        title={collapsed ? email : undefined}
+        className={`h-[48px] rounded-[12px] flex items-center gap-[10px] ${collapsed ? "justify-center px-0" : "px-[12px]"} hover:bg-surface-lavender/60`}
+      >
+        {avatar}
+        {!collapsed && <span className="min-w-0 truncate text-[13px] text-text-secondary" dir="ltr">{email}</span>}
+      </Link>
+    );
+  }
+
+  const open = () => {
+    onNavigate?.();
+    openSignIn("menu");
+  };
+  if (variant === "header") {
+    return (
+      <button type="button" onClick={open} className="h-[36px] px-[14px] rounded-full bg-secondary-purple text-white text-[13px] font-bold">
+        {t("signIn.menuButton")}
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={open}
+      title={collapsed ? t("signIn.menuButton") : undefined}
+      className={`h-[44px] w-full rounded-[12px] flex items-center justify-center gap-[8px] bg-secondary-purple text-white font-bold ${collapsed ? "px-0 text-[11px]" : "px-[16px] text-[14px]"}`}
+    >
+      {collapsed ? <UserIcon /> : t("signIn.menuButton")}
+    </button>
+  );
+}
+
+function UserIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
+    </svg>
+  );
+}
 
 function HomeIcon({ className }: { className?: string }) {
   return (
@@ -159,7 +226,8 @@ function DesktopSidebar() {
         })}
       </nav>
 
-      <div className={`mt-auto ${collapsed ? "px-[14px]" : "px-[16px] lg:px-[20px]"} pb-[40px]`}>
+      <div className={`mt-auto ${collapsed ? "px-[14px]" : "px-[16px] lg:px-[20px]"} pb-[40px] flex flex-col gap-[8px]`}>
+        <AccountButton variant="sidebar" collapsed={collapsed} />
         <Link
           to={SETTINGS_ITEM.path}
           title={collapsed ? t(SETTINGS_ITEM.labelKey) : undefined}
@@ -216,6 +284,8 @@ function MobileHeader() {
           <BrandMark className="text-text-primary shrink-0" size={26} />
           <p className="font-heading font-semibold text-[18px] text-text-primary">Battuta</p>
         </Link>
+        <div className="flex items-center gap-[6px]">
+        <AccountButton variant="header" onNavigate={() => setOpen(false)} />
         <button
           type="button"
           aria-label={open ? t("sidebar.closeMenu") : t("sidebar.openMenu")}
@@ -225,6 +295,7 @@ function MobileHeader() {
         >
           {open ? <CloseIcon /> : <HamburgerIcon />}
         </button>
+        </div>
       </header>
 
       <div
@@ -251,6 +322,9 @@ function MobileHeader() {
               </Link>
             );
           })}
+          <div className="mt-[16px]">
+            <AccountButton variant="menu" onNavigate={() => setOpen(false)} />
+          </div>
         </nav>
       </div>
     </>
