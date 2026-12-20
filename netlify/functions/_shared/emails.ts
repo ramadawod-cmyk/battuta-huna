@@ -6,7 +6,7 @@ import ar from "../../../src/lib/i18n/ar";
  * dictionaries (email.* keys), so they are in the copy reference and go through the same review.
  * Email apps need old-fashioned HTML: tables, inline styles, absolute image URLs (the images are
  * public/email/, served from the live site) and VML for Outlook on Windows.
- * Rendered samples: docs/email/ (kept current by emails.test.ts).
+ * Rendered samples: docs/email/ (kept current by send-email.test.ts).
  */
 
 export type EmailLanguage = "en" | "ar";
