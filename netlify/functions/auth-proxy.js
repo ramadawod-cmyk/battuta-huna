@@ -84,6 +84,21 @@ async function handle(event) {
       return { statusCode: 200, headers, body: JSON.stringify({ sent: true }) };
     }
 
+    // ── GOOGLE SIGN-IN ADDRESS ────────────────────────────
+    // Where the browser goes to sign in with Google. Supabase sends it back to `redirectTo` with the
+    // session in the address (#access_token=...), which session.ts's link handling picks up. Only
+    // this site's own pages may be the return address.
+    if (action === 'googleUrl') {
+      const { redirectTo } = JSON.parse(event.body || '{}');
+      let target;
+      try { target = new URL(redirectTo); } catch { target = null; }
+      const origin = target && target.origin;
+      const allowed = origin && (require('./_shared/origins').isAllowedOrigin(origin) || /^https:\/\/[a-z0-9-]+--battuta-huna(-staging)?\.netlify\.app$/.test(origin));
+      if (!allowed) return { statusCode: 400, headers, body: JSON.stringify({ error: 'bad_redirect' }) };
+      const url = `${process.env.SUPABASE_URL.replace(/\/$/, '')}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(target.href)}`;
+      return { statusCode: 200, headers, body: JSON.stringify({ url }) };
+    }
+
     // ── EXCHANGE TOKEN (magic link callback) ─────────────
     if (action === 'verifyOtp') {
       const res = await supabaseRequest('/auth/v1/verify', 'POST', {
@@ -124,7 +139,8 @@ async function handle(event) {
       const row = {
         user_id: user.id,
         email: user.email || null,
-        name: text(profile.name, 120),
+        // A typed name first; for Google sign-in, the name on the Google account.
+        name: text(profile.name, 120) || text(user.user_metadata?.full_name, 120) || text(user.user_metadata?.name, 120),
         // Netlify's location for this request first; the browser-language guess only off Netlify.
         country: require('./_shared/geo').visitorCountry(event.headers) || text(profile.country, 8),
         language: profile.language === 'ar' ? 'ar' : profile.language === 'en' ? 'en' : undefined,

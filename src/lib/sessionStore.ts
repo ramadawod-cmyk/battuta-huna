@@ -2,7 +2,7 @@
 // api.ts (which attaches the access token to requests) and session.ts (which calls api.ts) can use
 // it without a circular import.
 
-const SESSION_KEY = "bh_session";
+export const SESSION_KEY = "bh_session";
 
 export type BhUser = { id: string; email?: string; [key: string]: unknown };
 export type BhSession = { access_token: string; refresh_token: string; user: BhUser };

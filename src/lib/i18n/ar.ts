@@ -92,6 +92,10 @@ const ar: typeof en = {
   "signIn.tripBoxTitle": "لا تفقد رحلتك",
   "signIn.tripBoxBody": "سجّل الدخول لحفظها في حسابك وفتحها من أي جهاز.",
   "signIn.tripBoxCta": "سجّل الدخول للحفظ",
+  "signIn.google": "المتابعة باستخدام Google",
+  "signIn.googleWaiting": "أكمل تسجيل الدخول في نافذة Google…",
+  "signIn.googleFailed": "تعذّر بدء تسجيل الدخول عبر Google. حاول مرة أخرى أو استخدم بريدك الإلكتروني.",
+  "signIn.or": "أو استخدم بريدك الإلكتروني",
   // Sign-in email (netlify/functions/_shared/emails.ts)
   "email.signIn.subject": "رمز الدخول إلى بطوطة هنا: {code}",
   "email.signIn.preheader": "رمزك هو {code}. تنتهي صلاحيته خلال ساعة.",

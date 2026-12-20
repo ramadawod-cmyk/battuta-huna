@@ -5,6 +5,7 @@ import { useAuth } from "../lib/AuthContext";
 import { track } from "../lib/analytics";
 import { useTranslation } from "../lib/LanguageContext";
 import { rememberPendingProfile } from "../lib/profile";
+import { canUseGoogle, startGoogleSignIn } from "../lib/googleSignIn";
 
 const RESEND_SECONDS = 30;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -16,7 +17,9 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export default function SignInForm({ source, onSignedIn }: { source: string; onSignedIn?: () => void }) {
   const { t, language } = useTranslation();
-  const { completeSignIn } = useAuth();
+  const { completeSignIn, expectGoogleSignIn, session } = useAuth();
+  const [googleWaiting, setGoogleWaiting] = useState(false);
+  const showGoogle = canUseGoogle();
   const [step, setStep] = useState<"email" | "code">("email");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -58,6 +61,27 @@ export default function SignInForm({ source, onSignedIn }: { source: string; onS
       setError(t("signIn.sendFailed"));
     } finally {
       setBusy(false);
+    }
+  }
+
+  // The Google popup finishes the sign-in through AuthContext; this form only sees the session arrive.
+  useEffect(() => {
+    if (googleWaiting && session) {
+      setGoogleWaiting(false);
+      onSignedIn?.();
+    }
+  }, [googleWaiting, session, onSignedIn]);
+
+  async function continueWithGoogle() {
+    setError(null);
+    rememberPendingProfile({ name: name.trim() || undefined, marketingConsent: consent, language, signupSource: source });
+    expectGoogleSignIn(source);
+    track("Google Sign In Started", { source });
+    try {
+      if ((await startGoogleSignIn()) === "popup") setGoogleWaiting(true);
+    } catch {
+      track("Google Sign In Failed", { source });
+      setError(t("signIn.googleFailed"));
     }
   }
 
@@ -143,6 +167,24 @@ export default function SignInForm({ source, onSignedIn }: { source: string; onS
 
   return (
     <form onSubmit={submitEmail} className="flex w-full flex-col gap-3">
+      {showGoogle && (
+        <>
+          <button
+            type="button"
+            onClick={continueWithGoogle}
+            className="flex h-[52px] w-full items-center justify-center gap-[10px] rounded-[16px] border border-border bg-surface-white font-body text-[15px] font-medium text-text-primary hover:bg-surface-lavender/40"
+          >
+            <GoogleMark />
+            {t("signIn.google")}
+          </button>
+          {googleWaiting && <p className="text-center text-[13px] text-text-secondary">{t("signIn.googleWaiting")}</p>}
+          <div className="flex items-center gap-3 text-[12px] text-text-secondary">
+            <span className="h-px flex-1 bg-border" />
+            {t("signIn.or")}
+            <span className="h-px flex-1 bg-border" />
+          </div>
+        </>
+      )}
       <input
         type="text"
         autoComplete="name"
@@ -179,5 +221,17 @@ export default function SignInForm({ source, onSignedIn }: { source: string; onS
       </Button>
       <p className="text-center text-[12px] text-text-secondary">{t("signIn.privacy")}</p>
     </form>
+  );
+}
+
+/** Google's "G", as its sign-in button guidelines require. */
+function GoogleMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2 1.5-4.5 2.4-7.2 2.4-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
   );
 }
