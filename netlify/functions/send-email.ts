@@ -93,7 +93,9 @@ async function handle(event: NetlifyEvent & { isBase64Encoded?: boolean }): Prom
   const language = pickLanguage(await profileLanguage(user.id), user.user_metadata?.language);
   // Every Supabase email we use (sign-up, sign-in) is a code plus a link. Other kinds (password
   // reset, email change) aren't used by the app; they would get the same email.
-  const email = signInEmail({ code: data.token, link: signInLink(supabaseUrl, data), language });
+  // Netlify sets URL to the site's own address, so staging emails use staging's copy of the images.
+  const assets = process.env.URL ? `${process.env.URL.replace(/\/$/, "")}/email` : undefined;
+  const email = signInEmail({ code: data.token, link: signInLink(supabaseUrl, data), language, assets });
 
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",

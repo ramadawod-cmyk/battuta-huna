@@ -13,7 +13,8 @@ export type EmailLanguage = "en" | "ar";
 export type Email = { subject: string; html: string; text: string };
 
 export const SUPPORT_EMAIL = "support@battutahuna.com";
-const ASSETS = "https://battutahuna.com/email";
+// The images in public/email/. Each site sends its own (staging gets new images before production).
+export const DEFAULT_ASSETS = "https://battutahuna.com/email";
 
 type Key = keyof typeof en;
 
@@ -26,7 +27,8 @@ const escape = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** The sign-in email: the 6-digit code first, the link as a backup. */
-export function signInEmail({ code, link, language }: { code: string; link: string; language: EmailLanguage }): Email {
+export function signInEmail({ code, link, language, assets = DEFAULT_ASSETS }: { code: string; link: string; language: EmailLanguage; assets?: string }): Email {
+  const ASSETS = assets.replace(/\/$/, "");
   const t = (key: Key, values?: Record<string, string>) => escape(translate(language, key, values));
   const rtl = language === "ar";
   const dir = rtl ? "rtl" : "ltr";
