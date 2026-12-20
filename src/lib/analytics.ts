@@ -42,6 +42,14 @@ export function initAnalytics(): void {
   mixpanel.people.set_once({ "First Visit": new Date().toISOString(), "Device ID": deviceId });
 }
 
+/** The first visit's source and campaign, kept by register_once above; saved on the profile at sign-up. */
+export function firstTouch(): { source?: string; campaign?: string } {
+  if (!initialized) return {};
+  const source = mixpanel.get_property("first_source");
+  const campaign = mixpanel.get_property("first_campaign");
+  return { source: typeof source === "string" ? source : undefined, campaign: typeof campaign === "string" ? campaign : undefined };
+}
+
 export function identifyUser(user: { id: string; email?: string }): void {
   mixpanel.identify(user.id);
   mixpanel.people.set({ $email: user.email, email: user.email });

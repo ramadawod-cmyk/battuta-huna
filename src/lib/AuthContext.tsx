@@ -1,6 +1,14 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { type BhSession, getSession, handleMagicLinkCallback, signOut as signOutSession } from "./session";
+import {
+  type BhSession,
+  getSession,
+  handleMagicLinkCallback,
+  migrateDeviceTrips,
+  setSession as persistSession,
+  signOut as signOutSession,
+} from "./session";
 import { identifyUser, resetAnalytics, track } from "./analytics";
+import { flushPendingProfile } from "./profile";
 import { SESSION_EXPIRED_EVENT } from "./api";
 
 type AuthContextValue = {
@@ -8,6 +16,8 @@ type AuthContextValue = {
   loading: boolean;
   signOut: () => Promise<void>;
   setSession: (session: BhSession) => void;
+  /** Finishes a sign-in made inside the app (email code): stores the session, moves this device's guest trips to the account, and identifies the person in analytics. */
+  completeSignIn: (session: BhSession, method: string, source: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue>({
@@ -15,6 +25,7 @@ const AuthContext = createContext<AuthContextValue>({
   loading: true,
   signOut: async () => {},
   setSession: () => {},
+  completeSignIn: async () => {},
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -30,6 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setSessionState(s);
           identifyUser(s.user);
           track("Signed In", { method: "magic_link" });
+          flushPendingProfile(s.access_token);
         }
       })
       .catch((err) => console.error("Magic link callback failed:", err))
@@ -49,6 +61,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
+  const completeSignIn = async (next: BhSession, method: string, source: string) => {
+    persistSession(next);
+    if (next.user?.id) await migrateDeviceTrips(next.access_token);
+    setSessionState(next);
+    identifyUser(next.user);
+    track("Signed In", { method, source });
+    flushPendingProfile(next.access_token);
+  };
+
   const signOut = async () => {
     await signOutSession();
     setSessionState(null);
@@ -57,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ session, loading, signOut, setSession: setSessionState }}>
+    <AuthContext.Provider value={{ session, loading, signOut, setSession: setSessionState, completeSignIn }}>
       {children}
     </AuthContext.Provider>
   );

@@ -15,7 +15,7 @@ export async function signOut(): Promise<void> {
 }
 
 // The server works out which account to attach trips to from the access token itself.
-async function migrateDeviceTrips(accessToken: string): Promise<void> {
+export async function migrateDeviceTrips(accessToken: string): Promise<void> {
   await authApi("migrateTrips", { accessToken, deviceId: getDeviceId() })
     .then(() => track("Device Trips Migrated", { success: true }))
     .catch((err) => track("Device Trips Migrated", { success: false, message: err?.message }));

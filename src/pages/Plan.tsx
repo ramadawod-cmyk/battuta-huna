@@ -8,6 +8,7 @@ import Button from "../components/Button";
 import BrandMark from "../components/BrandMark";
 import PlanDatePicker from "../components/PlanDatePicker";
 import PlanSuggestionsPanel from "../components/PlanSuggestionsPanel";
+import SignInPrompt, { SIGN_IN_AFTER_MESSAGES, chatPromptDismissed } from "../components/SignInPrompt";
 import { AiTaskError, aiTask, db } from "../lib/api";
 import { ensureCitySites } from "../lib/sites";
 import { activityToCandidate, ensureCityActivities } from "../lib/activities";
@@ -274,6 +275,7 @@ export default function Plan() {
   const [step, setStep] = useState<Step>("city");
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [chatSignInDismissed, setChatSignInDismissed] = useState(chatPromptDismissed);
   const [sending, setSending] = useState(false);
   const [partial, setPartial] = useState<PlanPartial | null>(null);
   // Set the instant a suggestion chip with an already-known destination (currently just Umrah --
@@ -829,6 +831,13 @@ export default function Plan() {
                 </div>
               </BotRow>
             )}
+
+            {!session && !chatSignInDismissed && !sending &&
+              messages.filter((m) => m.role === "user").length >= SIGN_IN_AFTER_MESSAGES && (
+                <BotRow>
+                  <SignInPrompt source="chat" onDismiss={() => setChatSignInDismissed(true)} />
+                </BotRow>
+              )}
 
             {!sending && step === "party" && (
               <BotRow>
