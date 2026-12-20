@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { pickLanguage, signInLink, verifySignature } from "./send-email";
-import { signInEmail } from "./_shared/emails";
+import { pickLanguage, signInLink, verifySignature } from "../send-email";
+import { signInEmail } from "./emails";
 
 const secretBytes = Buffer.from("battuta-test-secret-0123456789ab");
 const secret = `v1,whsec_${secretBytes.toString("base64")}`;
@@ -63,7 +63,7 @@ describe("signInEmail", () => {
       expect(email.html).toContain("&amp;type=magiclink");
       expect(email.html).not.toMatch(/\{\w+\}/);
       expect(email.text).toContain(sample.link);
-      await expect(email.html).toMatchFileSnapshot(`../../docs/email/sign-in-${language}.html`);
+      await expect(email.html).toMatchFileSnapshot(`../../../docs/email/sign-in-${language}.html`);
     });
   }
 

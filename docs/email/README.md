@@ -7,7 +7,7 @@ through Resend from `support@battutahuna.com`.
 - **Design and layout:** `netlify/functions/_shared/emails.ts`.
 - **Words:** the `email.*` keys in `src/lib/i18n/en.ts` and `ar.ts`, so they appear in the copy reference (`docs/copy/`) and go through review.
 - **Images:** `public/email/`, served from `https://battutahuna.com/email/`. Email apps need absolute image URLs, so new images show only after a release to `main`.
-- **Samples:** `sign-in-en.html` and `sign-in-ar.html` here are rendered with a sample code by `send-email.test.ts`. Update them with `npx vitest run -u netlify/functions/send-email.test.ts`.
+- **Samples:** `sign-in-en.html` and `sign-in-ar.html` here are rendered with a sample code by `netlify/functions/_shared/send-email.test.ts` (test files must stay out of the top of `netlify/functions/`, where Netlify treats every file as a function). Update them with `npx vitest run -u netlify/functions/_shared/send-email.test.ts`.
 - **Language:** the profile's language (updated by `auth-proxy`'s `sendOtp` from the site language), else the language saved on the account at sign-up, else English.
 
 ## Settings
