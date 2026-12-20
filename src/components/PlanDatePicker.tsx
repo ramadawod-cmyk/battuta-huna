@@ -1,6 +1,11 @@
 import { useState } from "react";
+import { useTranslation } from "../lib/LanguageContext";
+import type en from "../lib/i18n/en";
 
-const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
+// Shown text comes from the dictionary (datePicker.month1-12, weekday1-7); MONTHS stays English
+// because the month picked is saved with the trip and read by the planner, not just displayed.
+const WEEKDAY_KEYS = [1, 2, 3, 4, 5, 6, 7].map((n) => `datePicker.weekday${n}` as keyof typeof en);
+const MONTH_KEYS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `datePicker.month${n}` as keyof typeof en);
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
@@ -38,12 +43,15 @@ function sameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
-function formatRange(start: Date, end: Date): string {
+// The confirmed range is saved with the trip, so it stays English (the default); the label shown
+// under the calendar uses the reader's language.
+function formatRange(start: Date, end: Date, language = "en"): string {
+  const locale = language === "ar" ? "ar-u-nu-latn" : "en-US";
   const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
   const startLabel = sameMonth
-    ? start.toLocaleDateString("en-US", { month: "short", day: "numeric" })
-    : start.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  const endLabel = end.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    ? start.toLocaleDateString(locale, { month: "short", day: "numeric" })
+    : start.toLocaleDateString(locale, { month: "short", day: "numeric" });
+  const endLabel = end.toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric" });
   return `${startLabel} – ${endLabel}`;
 }
 
@@ -67,6 +75,7 @@ type Props = {
 };
 
 export default function PlanDatePicker({ duration, onConfirm }: Props) {
+  const { t, language } = useTranslation();
   const today = startOfDay(new Date());
   const [mode, setMode] = useState<"calendar" | "month">("calendar");
   const [viewMonth, setViewMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
@@ -95,18 +104,18 @@ export default function PlanDatePicker({ duration, onConfirm }: Props) {
           <div className="flex items-center justify-between">
             <button
               type="button"
-              aria-label="Previous month"
+              aria-label={t("datePicker.previousMonth")}
               onClick={() => changeMonth(-1)}
               className="size-[24px] flex items-center justify-center text-text-primary"
             >
               <ChevronIcon />
             </button>
             <p className="text-[14px] text-text-primary">
-              {MONTHS[viewMonth.getMonth()]} {viewMonth.getFullYear()}
+              {t(MONTH_KEYS[viewMonth.getMonth()])} {viewMonth.getFullYear()}
             </p>
             <button
               type="button"
-              aria-label="Next month"
+              aria-label={t("datePicker.nextMonth")}
               onClick={() => changeMonth(1)}
               className="size-[24px] flex items-center justify-center text-text-primary"
             >
@@ -115,9 +124,9 @@ export default function PlanDatePicker({ duration, onConfirm }: Props) {
           </div>
 
           <div className="grid grid-cols-7 mt-[16px]">
-            {WEEKDAYS.map((w, i) => (
-              <p key={i} className="text-[10px] text-text-primary text-center">
-                {w}
+            {WEEKDAY_KEYS.map((key) => (
+              <p key={key} className="text-[10px] text-text-primary text-center">
+                {t(key)}
               </p>
             ))}
           </div>
@@ -164,7 +173,7 @@ export default function PlanDatePicker({ duration, onConfirm }: Props) {
 
           {selectedStart && selectedEnd && (
             <p className="text-[12px] text-primary-orange font-medium mt-[10px] text-center">
-              {formatRange(selectedStart, selectedEnd)} · {duration} day{duration === 1 ? "" : "s"}
+              {formatRange(selectedStart, selectedEnd, language)} · {t("plan.durationLabel", { count: duration })}
             </p>
           )}
 
@@ -173,7 +182,7 @@ export default function PlanDatePicker({ duration, onConfirm }: Props) {
             onClick={() => setMode("month")}
             className="text-[12px] text-text-secondary underline mt-[14px] block mx-auto"
           >
-            Not sure yet? Pick a month instead
+            {t("datePicker.pickMonth")}
           </button>
 
           {selectedStart && selectedEnd && (
@@ -182,7 +191,7 @@ export default function PlanDatePicker({ duration, onConfirm }: Props) {
               onClick={() => onConfirm(formatRange(selectedStart, selectedEnd))}
               className="w-full h-[40px] rounded-[12px] bg-primary-orange text-white text-[13px] font-bold tracking-[0.5px] mt-[10px]"
             >
-              CONTINUE
+              {t("plan.continue").toLocaleUpperCase(language)}
             </button>
           )}
         </>
@@ -191,7 +200,7 @@ export default function PlanDatePicker({ duration, onConfirm }: Props) {
           <div className="flex items-center justify-between">
             <button
               type="button"
-              aria-label="Previous year"
+              aria-label={t("datePicker.previousYear")}
               onClick={() => setViewYear((y) => y - 1)}
               disabled={viewYear <= today.getFullYear()}
               className="size-[24px] flex items-center justify-center text-text-primary disabled:opacity-30"
@@ -201,7 +210,7 @@ export default function PlanDatePicker({ duration, onConfirm }: Props) {
             <p className="text-[14px] text-text-primary">{viewYear}</p>
             <button
               type="button"
-              aria-label="Next year"
+              aria-label={t("datePicker.nextYear")}
               onClick={() => setViewYear((y) => y + 1)}
               className="size-[24px] flex items-center justify-center text-text-primary"
             >
@@ -222,7 +231,7 @@ export default function PlanDatePicker({ duration, onConfirm }: Props) {
                     isPast ? "text-text-secondary/30" : "text-text-primary bg-white hover:bg-white/70"
                   }`}
                 >
-                  {m.slice(0, 3)}
+                  {language === "ar" ? t(MONTH_KEYS[i]) : t(MONTH_KEYS[i]).slice(0, 3)}
                 </button>
               );
             })}
@@ -233,7 +242,7 @@ export default function PlanDatePicker({ duration, onConfirm }: Props) {
             onClick={() => setMode("calendar")}
             className="text-[12px] text-text-secondary underline mt-[14px] block mx-auto"
           >
-            Actually, I know my dates
+            {t("datePicker.knowDates")}
           </button>
         </>
       )}
