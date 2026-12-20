@@ -47,7 +47,8 @@ export default function SignInForm({ source, onSignedIn }: { source: string; onS
     setError(null);
     rememberPendingProfile({ name: name.trim() || undefined, marketingConsent: consent, language, signupSource: source });
     try {
-      await authApi("sendOtp", { email: trimmed });
+      // The site language picks the email's language (netlify/functions/send-email.ts).
+      await authApi("sendOtp", { email: trimmed, language });
       track("Sign In Code Requested", { source, success: true, marketing_consent: consent });
       setStep("code");
       setCode("");

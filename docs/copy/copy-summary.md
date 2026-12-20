@@ -2,7 +2,7 @@
 
 Generated from `src/lib/i18n/en.ts`, `ar.ts` and `docs/copy/reviewed.json` by `npm run copy:update`. Do not edit by hand.
 
-**374 keys:** 124 reviewed, 0 changed since review, 250 not reviewed.
+**388 keys:** 124 reviewed, 0 changed since review, 264 not reviewed.
 
 | Area | Keys | Reviewed | Changed since review | Not reviewed |
 |---|---|---|---|---|
@@ -17,6 +17,7 @@ Generated from `src/lib/i18n/en.ts`, `ar.ts` and `docs/copy/reviewed.json` by `n
 | common | 4 | 0 | 0 | 4 |
 | customise | 8 | 0 | 0 | 8 |
 | datePicker | 25 | 23 | 0 | 2 |
+| email | 14 | 0 | 0 | 14 |
 | explore | 16 | 0 | 0 | 16 |
 | feedback | 9 | 0 | 0 | 9 |
 | guide | 8 | 0 | 0 | 8 |

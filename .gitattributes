@@ -1,3 +1,4 @@
 # Generated copy reference: compared byte for byte by copyReference.test.ts, so never convert line endings.
 docs/copy/copy-reference.csv -text
 docs/copy/copy-summary.md -text
+docs/email/*.html -text

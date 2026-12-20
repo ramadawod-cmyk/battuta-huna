@@ -4,3 +4,6 @@ dist
 .env.*
 !.env.example
 .netlify
+
+# Local previews of the emails, with the images embedded
+docs/email/preview/
