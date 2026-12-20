@@ -90,6 +90,10 @@ const en = {
   "signIn.tripBoxTitle": "Don't lose your trip",
   "signIn.tripBoxBody": "Sign in to save it to your account and open it on any device.",
   "signIn.tripBoxCta": "Sign in to save",
+  "signIn.google": "Continue with Google",
+  "signIn.googleWaiting": "Finish signing in in the Google window…",
+  "signIn.googleFailed": "Google sign-in didn't start. Try again, or use your email.",
+  "signIn.or": "or use your email",
   // Sign-in email (netlify/functions/_shared/emails.ts)
   "email.signIn.subject": "Your Battuta Huna sign-in code: {code}",
   "email.signIn.preheader": "Your code is {code}. It expires in one hour.",
