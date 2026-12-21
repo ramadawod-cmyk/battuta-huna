@@ -1,5 +1,8 @@
 import { deviceIdFrom, header, ipHashFrom, json, type NetlifyEvent, type NetlifyResponse } from "./_shared/aiUsage";
-import { withErrorReporting } from "./_shared/errors";
+import { reportServerError, withErrorReporting } from "./_shared/errors";
+import { waitlistEmail } from "./_shared/emails";
+import { sendEmail } from "./_shared/mailer";
+import { unsubscribeSecret, unsubscribeUrl } from "./_shared/unsubscribe";
 import { isAllowedOrigin } from "./_shared/origins";
 import { supabaseRest } from "./_shared/supabase";
 import { WAITLIST_COUNTRIES, isInviteCode, normalizeEmail } from "../../src/lib/beta";
@@ -11,6 +14,7 @@ import { WAITLIST_COUNTRIES, isInviteCode, normalizeEmail } from "../../src/lib/
  *   { action: "sendFeedback", context, tripId?, rating?, comment?, language? } -> { ok: true }
  *   { action: "sendFeedback", context: "place_problem", cityId, siteName, reason, comment? } -> { ok: true }
  * Tables: supabase/migrations/20261219000000_beta_launch.sql. Invites are created by hand for now.
+ * A new waitlist sign-up gets the "You're on the list" email (M9, _shared/emails.ts).
  */
 
 const enc = encodeURIComponent;
@@ -60,7 +64,26 @@ async function joinWaitlist(body: Record<string, unknown>, event: NetlifyEvent):
   // Already on the list (409, the unique email index) answers the same as a new sign-up, so the
   // form can't be used to find out who signed up.
   if (!res || (!res.ok && res.status !== 409)) throw new Error(`Saving a sign-up failed: ${res?.status}`);
+  // "You're on the list" goes to new sign-ups only, so the form can't be used to send it again and again.
+  if (res.ok) await sendWaitlistEmail(email, language(body.language) ?? "en");
   return json(200, { ok: true });
+}
+
+/** A failed email doesn't fail the sign-up: the address is saved, and the error goes to Sentry. */
+export async function sendWaitlistEmail(email: string, lang: "en" | "ar"): Promise<void> {
+  try {
+    const site = (process.env.URL || "https://battutahuna.com").replace(/\/$/, "");
+    const link = unsubscribeUrl(site, email, "updates", lang, unsubscribeSecret());
+    await sendEmail({
+      to: email,
+      email: waitlistEmail({ language: lang, assets: `${site}/email`, unsubscribeUrl: link }),
+      tags: { type: "waitlist", language: lang },
+      list: "updates",
+      unsubscribeUrl: link,
+    });
+  } catch (err) {
+    await reportServerError("beta", err, { step: "waitlist_email" });
+  }
 }
 
 type Invite = { code: string; max_devices: number | null; expires_at: string | null; revoked_at: string | null };
