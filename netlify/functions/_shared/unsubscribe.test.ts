@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readUnsubscribeToken, unsubscribeToken, unsubscribeUrl } from "./unsubscribe";
-import { emailLayout, signInEmail, textFooter } from "./emails";
+import { emailLayout, signInEmail, textFooter, waitlistEmail } from "./emails";
 
 const secret = "test-secret";
 
@@ -49,4 +49,18 @@ describe("shared email layout", () => {
     expect(html).not.toContain("unsubscribe");
     expect(text).not.toContain("unsubscribe");
   });
+});
+
+describe("waitlist email", () => {
+  for (const language of ["en", "ar"] as const) {
+    it(`reads well in ${language} and carries the unsubscribe link`, async () => {
+      const email = waitlistEmail({ language, unsubscribeUrl: "https://battutahuna.com/unsubscribe?t=sample&lang=" + language });
+      expect(email.html).toContain(`dir="${language === "ar" ? "rtl" : "ltr"}"`);
+      expect(email.html).toContain("unsubscribe?t=sample&amp;lang=" + language);
+      expect(email.text).toContain("https://battutahuna.com/unsubscribe?t=sample&lang=" + language);
+      expect(email.subject.length).toBeGreaterThan(5);
+      expect(email.html).not.toMatch(/\{\w+\}|undefined/);
+      await expect(email.html).toMatchFileSnapshot(`../../../docs/email/waitlist-${language}.html`);
+    });
+  }
 });

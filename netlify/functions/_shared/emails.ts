@@ -27,7 +27,7 @@ const escape = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** What every email shares: the language, where its images are, and its unsubscribe link (none for sign-in). */
-export type EmailFrame = { language: EmailLanguage; assets?: string; unsubscribeUrl?: string };
+export type EmailFrame = { language: EmailLanguage; assets?: string; unsubscribeUrl?: string; why?: Key };
 
 /** The parts of the shared layout one email fills in. Plain text, escaped here. */
 type LayoutParts = { title: string; preheader: string; heroTitle: string; heroIntro: string; rows: string };
@@ -52,7 +52,7 @@ export function emailKit(language: EmailLanguage, assets = DEFAULT_ASSETS) {
  * The shared email: header picture with the logo and a title, the email's own rows, then the footer.
  * Arabic reads right to left. Emails other than sign-in carry an unsubscribe link in the footer.
  */
-export function emailLayout({ language, assets, unsubscribeUrl }: EmailFrame, { title, preheader, heroTitle, heroIntro, rows }: LayoutParts): string {
+export function emailLayout({ language, assets, unsubscribeUrl, why = "email.footer.why" }: EmailFrame, { title, preheader, heroTitle, heroIntro, rows }: LayoutParts): string {
   const { ASSETS, t, rtl, dir, font, headingFont } = emailKit(language, assets);
   return `<!DOCTYPE html>
 <html lang="${language}" dir="${dir}" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
@@ -109,7 +109,7 @@ ${rows}  <tr>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid #EEEEEE;font-size:0;line-height:0;">&nbsp;</td></tr></table>
       <img src="${ASSETS}/logo.png" width="32" height="32" alt="" style="display:block;border:0;margin:22px auto 10px;">
       <p style="margin:0;font-family:${font};font-size:12px;line-height:19px;color:#8A8A8A;">
-        ${unsubscribeUrl ? `${t("email.footer.why")}<br>\n        <a href="${escape(unsubscribeUrl)}" style="color:#6155CC;">${t("email.footer.unsubscribe")}</a><br>\n` : `${t("email.footer.ignore")}<br>\n`}        ${t("email.footer.questions", { email: "\u0000" }).replace("\u0000", `<a href="mailto:${SUPPORT_EMAIL}" dir="ltr" style="color:#6155CC;text-decoration:none;">${SUPPORT_EMAIL}</a>`)}
+        ${unsubscribeUrl ? `${t(why)}<br>\n        <a href="${escape(unsubscribeUrl)}" style="color:#6155CC;">${t("email.footer.unsubscribe")}</a><br>\n` : `${t("email.footer.ignore")}<br>\n`}        ${t("email.footer.questions", { email: "\u0000" }).replace("\u0000", `<a href="mailto:${SUPPORT_EMAIL}" dir="ltr" style="color:#6155CC;text-decoration:none;">${SUPPORT_EMAIL}</a>`)}
       </p>
     </td>
   </tr>
@@ -124,9 +124,9 @@ ${rows}  <tr>
 }
 
 /** The plain-text footer that matches the HTML one. */
-export function textFooter({ language, unsubscribeUrl }: EmailFrame): string[] {
+export function textFooter({ language, unsubscribeUrl, why = "email.footer.why" }: EmailFrame): string[] {
   return unsubscribeUrl
-    ? [translate(language, "email.footer.why"), `${translate(language, "email.footer.unsubscribe")}: ${unsubscribeUrl}`, translate(language, "email.footer.questions", { email: SUPPORT_EMAIL })]
+    ? [translate(language, why), `${translate(language, "email.footer.unsubscribe")}: ${unsubscribeUrl}`, translate(language, "email.footer.questions", { email: SUPPORT_EMAIL })]
     : [translate(language, "email.footer.ignore"), translate(language, "email.footer.questions", { email: SUPPORT_EMAIL })];
 }
 
@@ -203,4 +203,49 @@ export function signInEmail({ code, link, language, assets = DEFAULT_ASSETS }: {
   ].join("\n");
 
   return { subject: plain("email.signIn.subject", { code }), html, text };
+}
+
+/**
+ * "You're on the list" (M9): sent once, when someone joins the waitlist on the coming-soon page.
+ * On the updates list, so beta invites stop too if they unsubscribe.
+ */
+export function waitlistEmail({ language, assets = DEFAULT_ASSETS, unsubscribeUrl }: { language: EmailLanguage; assets?: string; unsubscribeUrl: string }): Email {
+  const { t, plain, align, font, headingFont } = emailKit(language, assets);
+  const frame: EmailFrame = { language, assets, unsubscribeUrl, why: "email.footer.whyWaitlist" };
+  const points = (["email.waitlist.point1", "email.waitlist.point2", "email.waitlist.point3"] as const).map(
+    (key) => `
+          <tr><td valign="top" width="28" style="font-family:${font};font-size:16px;line-height:24px;color:#FE9C5E;padding:0 0 12px;">&#10003;</td>
+              <td style="font-family:${font};font-size:15px;line-height:24px;color:#313131;padding:0 0 12px;text-align:${align};">${t(key)}</td></tr>`,
+  );
+
+  const html = emailLayout(frame, {
+    title: plain("email.waitlist.title"),
+    preheader: plain("email.waitlist.preheader"),
+    heroTitle: plain("email.waitlist.title"),
+    heroIntro: plain("email.waitlist.intro"),
+    rows: `  <tr>
+    <td class="pad" style="padding:36px 48px 8px;">
+      <p style="margin:0 0 18px;font-family:${font};font-size:15px;line-height:24px;color:#636363;text-align:${align};">${t("email.waitlist.next")}</p>
+      <div class="next-title" style="font-family:${headingFont};font-weight:700;font-size:20px;color:#313131;padding:0 0 14px;text-align:${align};">${t("email.waitlist.whatTitle")}</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${points.join("")}
+      </table>
+    </td>
+  </tr>
+
+`,
+  });
+
+  const text = [
+    plain("email.waitlist.title"),
+    "",
+    plain("email.waitlist.intro"),
+    plain("email.waitlist.next"),
+    "",
+    plain("email.waitlist.whatTitle"),
+    ...(["email.waitlist.point1", "email.waitlist.point2", "email.waitlist.point3"] as const).map((key) => `- ${plain(key)}`),
+    "",
+    ...textFooter(frame),
+  ].join("\n");
+
+  return { subject: plain("email.waitlist.subject"), html, text };
 }
