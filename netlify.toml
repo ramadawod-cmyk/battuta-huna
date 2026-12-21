@@ -25,6 +25,13 @@
   [headers.values]
     Access-Control-Allow-Origin = "*"
 
+# The unsubscribe link in emails (M9): a server page, so it works behind the coming-soon page.
+[[redirects]]
+  from = "/unsubscribe"
+  to = "/.netlify/functions/unsubscribe"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

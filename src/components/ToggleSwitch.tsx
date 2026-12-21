@@ -1,15 +1,17 @@
 type ToggleSwitchProps = {
   checked: boolean;
   onChange?: (checked: boolean) => void;
+  disabled?: boolean;
 };
 
-export default function ToggleSwitch({ checked, onChange }: ToggleSwitchProps) {
+export default function ToggleSwitch({ checked, onChange, disabled }: ToggleSwitchProps) {
   return (
     <button
       role="switch"
       aria-checked={checked}
+      disabled={disabled}
       onClick={() => onChange?.(!checked)}
-      className={`relative h-[24px] w-[44px] rounded-[12px] transition-colors ${
+      className={`relative h-[24px] w-[44px] rounded-[12px] transition-colors disabled:opacity-50 ${
         checked ? "bg-secondary-purple" : "bg-white border border-text-secondary"
       }`}
     >

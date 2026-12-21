@@ -2,7 +2,7 @@
 
 Generated from `src/lib/i18n/en.ts`, `ar.ts` and `docs/copy/reviewed.json` by `npm run copy:update`. Do not edit by hand.
 
-**424 keys:** 423 reviewed, 0 changed since review, 1 not reviewed.
+**440 keys:** 423 reviewed, 0 changed since review, 17 not reviewed.
 
 | Area | Keys | Reviewed | Changed since review | Not reviewed |
 |---|---|---|---|---|
@@ -19,7 +19,7 @@ Generated from `src/lib/i18n/en.ts`, `ar.ts` and `docs/copy/reviewed.json` by `n
 | common | 4 | 4 | 0 | 0 |
 | customise | 8 | 8 | 0 | 0 |
 | datePicker | 25 | 25 | 0 | 0 |
-| email | 14 | 14 | 0 | 0 |
+| email | 16 | 14 | 0 | 2 |
 | explore | 17 | 17 | 0 | 0 |
 | feedback | 9 | 9 | 0 | 0 |
 | guide | 8 | 8 | 0 | 0 |
@@ -32,7 +32,7 @@ Generated from `src/lib/i18n/en.ts`, `ar.ts` and `docs/copy/reviewed.json` by `n
 | planWait | 12 | 12 | 0 | 0 |
 | poiCard | 1 | 1 | 0 | 0 |
 | print | 4 | 4 | 0 | 0 |
-| settings | 23 | 23 | 0 | 0 |
+| settings | 29 | 23 | 0 | 6 |
 | share | 20 | 20 | 0 | 0 |
 | sharedTrip | 6 | 6 | 0 | 0 |
 | sidebar | 10 | 10 | 0 | 0 |
@@ -45,6 +45,7 @@ Generated from `src/lib/i18n/en.ts`, `ar.ts` and `docs/copy/reviewed.json` by `n
 | tripContent | 6 | 6 | 0 | 0 |
 | tripDetail | 5 | 5 | 0 | 0 |
 | tripMap | 3 | 3 | 0 | 0 |
+| unsubscribe | 8 | 0 | 0 | 8 |
 | waitlist | 13 | 13 | 0 | 0 |
 
 ## Changed since review
