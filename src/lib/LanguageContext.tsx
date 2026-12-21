@@ -40,6 +40,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = dir;
+    // The shared-trip page sets its own title; every other page uses the app's.
+    if (!window.location.pathname.startsWith("/shared/")) document.title = translate(DICTIONARIES[language], "app.title");
   }, [language, dir]);
 
   const t = useCallback(
