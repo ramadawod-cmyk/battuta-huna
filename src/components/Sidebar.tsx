@@ -96,11 +96,12 @@ function BookingsIcon({ className }: { className?: string }) {
   );
 }
 
-function ProfileIcon({ className }: { className?: string }) {
+// A gear, so Settings doesn't look like the person icon on the Sign in button.
+function SettingsIcon({ className }: { className?: string }) {
   return (
-    <svg className={className} width="18" height="18" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M18.3333 19.25V17.4167C18.3333 16.4442 17.947 15.5116 17.2594 14.8239C16.5718 14.1363 15.6391 13.75 14.6667 13.75H7.33333C6.36087 13.75 5.42824 14.1363 4.74061 14.8239C4.05297 15.5116 3.66667 16.4442 3.66667 17.4167V19.25" stroke="currentColor" strokeWidth="1.375" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M11 10.0833C13.025 10.0833 14.6667 8.44171 14.6667 6.41667C14.6667 4.39162 13.025 2.75 11 2.75C8.97496 2.75 7.33333 4.39162 7.33333 6.41667C7.33333 8.44171 8.97496 10.0833 11 10.0833Z" stroke="currentColor" strokeWidth="1.375" strokeLinecap="round" strokeLinejoin="round" />
+    <svg className={className} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+      <circle cx="12" cy="12" r="3" />
     </svg>
   );
 }
@@ -134,7 +135,7 @@ const NAV_ITEMS = [
   { labelKey: "sidebar.blog" as const, path: "/blog", Icon: BlogIcon },
 ];
 
-const SETTINGS_ITEM = { labelKey: "sidebar.settings" as const, path: "/settings", Icon: ProfileIcon };
+const SETTINGS_ITEM = { labelKey: "sidebar.settings" as const, path: "/settings", Icon: SettingsIcon };
 
 const COLLAPSED_STORAGE_KEY = "bh_sidebar_collapsed";
 
