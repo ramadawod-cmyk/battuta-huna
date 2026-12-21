@@ -76,7 +76,7 @@ export default function TripPrint({ mode }: { mode: "owner" | "shared" }) {
   const monthYear = monthYearOnly(trip.dates);
   const datesLabel = showExactDates ? trip.dates : monthYear ? localMonthYear(monthYear, language === "ar" ? "ar" : "en") : null;
   const meta = [
-    trip.duration ? t("trip.daysUnit", { count: trip.duration }) : null,
+    trip.duration ? t(trip.duration === 1 ? "trip.dayUnitOne" : "trip.daysUnit", { count: trip.duration }) : null,
     datesLabel,
     trip.group_type ? (GROUP_LABEL_KEYS[trip.group_type] ? t(GROUP_LABEL_KEYS[trip.group_type]) : trip.group_type) : null,
     trip.pace ? (PACE_LABEL_KEYS[trip.pace] ? t(PACE_LABEL_KEYS[trip.pace]) : trip.pace) : null,
@@ -116,7 +116,7 @@ export default function TripPrint({ mode }: { mode: "owner" | "shared" }) {
       <article className="max-w-[760px] mx-auto px-4 sm:px-8 py-[24px] print:p-0 print:max-w-none text-text-primary">
         <header className="flex items-center gap-[8px] text-text-secondary">
           <BrandMark className="text-secondary-purple shrink-0" size={20} />
-          <span className="font-heading font-semibold text-[14px]">Battuta</span>
+          <span className="font-heading font-semibold text-[14px]">{t("brand.name")}</span>
         </header>
 
         <h1 className="font-heading font-semibold text-[30px] leading-tight mt-[18px]">{destinationsLabel(trip)}</h1>

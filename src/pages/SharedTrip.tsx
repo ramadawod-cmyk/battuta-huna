@@ -120,7 +120,7 @@ export default function SharedTrip() {
 
   const metaParts = trip
     ? [
-        trip.duration ? t("trip.daysUnit", { count: trip.duration }) : null,
+        trip.duration ? t(trip.duration === 1 ? "trip.dayUnitOne" : "trip.daysUnit", { count: trip.duration }) : null,
         // Exact dates only if the planner shows them; the server sends just the month otherwise.
         (trip.share_show_dates ? trip.dates : localMonthYearOf(trip.dates, language))?.toUpperCase() || null,
         trip.group_type ? (GROUP_LABEL_KEYS[trip.group_type] ? t(GROUP_LABEL_KEYS[trip.group_type]) : trip.group_type).toUpperCase() : null,
@@ -136,7 +136,7 @@ export default function SharedTrip() {
       <header className="flex items-center justify-between gap-[12px] px-4 sm:px-10 md:px-16 py-[18px] border-b border-text-primary/10">
         <Link to="/" className="flex items-center gap-[8px]">
           <BrandMark className="text-text-primary shrink-0" size={26} />
-          <p className="font-heading font-semibold text-[18px] text-text-primary">Battuta</p>
+          <p className="font-heading font-semibold text-[18px] text-text-primary">{t("brand.name")}</p>
         </Link>
         <div className="flex items-center gap-[10px]">
           <button

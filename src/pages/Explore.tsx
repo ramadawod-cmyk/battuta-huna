@@ -199,7 +199,8 @@ export default function Explore() {
           (override
             ? t("explore.topSitesIn", { city: override.name, count: sites.length })
             : t("explore.nearbyWithinRange", { count: sites.length }))}
-        {status === "error" && (error || t("explore.locationUnavailable"))}
+        {status === "error" &&
+          (!override && homeCity.failedStep === "sites" ? t("explore.sitesLoadFailed") : error || t("explore.locationUnavailable"))}
         {status === "idle" && t("explore.findingPlace")}
         {city?.locality ? ` · ${city.locality.toUpperCase()}` : ""}
       </p>

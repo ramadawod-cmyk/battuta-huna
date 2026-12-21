@@ -1,4 +1,84 @@
 {
+  "about.intro1": {
+    "en": "Planning a trip can take hours of searching, saving places, checking maps and working out what fits into each day.",
+    "ar": "قد يستغرق التخطيط لرحلة ساعات من البحث، وحفظ الأماكن، وتصفّح الخرائط، وتحديد ما يمكن زيارته كل يوم.",
+    "reviewed": "2026-12-22"
+  },
+  "about.intro2": {
+    "en": "We built Battuta to make that easier. Share your destination and what you enjoy, and its AI travel planner will help you create a personalised itinerary.",
+    "ar": "صمّمنا بطوطة لتسهيل هذه التجربة. حدّد وجهتك واهتماماتك، وسيقترح عليك مساعد بطوطة الذكي برنامجًا يناسبك.",
+    "reviewed": "2026-12-22"
+  },
+  "about.intro3": {
+    "en": "Once you arrive, Battuta stays useful. Discover interesting places nearby, find something you hadn't planned to visit, or ask for help when your plans change.",
+    "ar": "وعند وصولك، يمكنك الاستعانة ببطوطة لاكتشاف أماكن قريبة، والعثور على تجارب لم تكن ضمن برنامجك، أو الحصول على المساعدة إذا تغيّرت خططك.",
+    "reviewed": "2026-12-22"
+  },
+  "about.title": {
+    "en": "About Battuta",
+    "ar": "عن بطوطة",
+    "reviewed": "2026-12-22"
+  },
+  "activityType.beachSwim": {
+    "en": "Beaches & swimming",
+    "ar": "شواطئ وسباحة",
+    "reviewed": "2026-12-22"
+  },
+  "activityType.dayTrip": {
+    "en": "Day trips",
+    "ar": "رحلات ليوم واحد",
+    "reviewed": "2026-12-22"
+  },
+  "activityType.foodExperience": {
+    "en": "Food experiences",
+    "ar": "تجارب الطعام",
+    "reviewed": "2026-12-22"
+  },
+  "activityType.liveEntertainment": {
+    "en": "Live entertainment",
+    "ar": "عروض حيّة",
+    "reviewed": "2026-12-22"
+  },
+  "activityType.nightlifeDrinks": {
+    "en": "Nightlife & drinks",
+    "ar": "سهر ومشروبات",
+    "reviewed": "2026-12-22"
+  },
+  "activityType.outdoorAdventure": {
+    "en": "Outdoor adventures",
+    "ar": "مغامرات في الهواء الطلق",
+    "reviewed": "2026-12-22"
+  },
+  "activityType.shopping": {
+    "en": "Shopping",
+    "ar": "تسوّق",
+    "reviewed": "2026-12-22"
+  },
+  "activityType.wellnessRelaxation": {
+    "en": "Wellness & relaxation",
+    "ar": "العافية والاسترخاء",
+    "reviewed": "2026-12-22"
+  },
+  "allSites.loading": {
+    "en": "Loading places…",
+    "ar": "جارٍ تحميل الأماكن…",
+    "reviewed": "2026-12-22"
+  },
+  "allSites.noMatches": {
+    "en": "No places match your search.",
+    "ar": "لا توجد أماكن مطابقة لبحثك.",
+    "reviewed": "2026-12-22"
+  },
+  "allSites.searchPlaceholder": {
+    "en": "Search places or categories…",
+    "ar": "ابحث عن مكان أو فئة…",
+    "reviewed": "2026-12-22"
+  },
+  "allSites.title": {
+    "en": "All places",
+    "ar": "جميع الأماكن",
+    "reviewed": "2026-12-22"
+  },
   "allowance.left": {
     "en": "{left} of {total} free changes left on this trip",
     "ar": "التعديلات المجانية المتبقية لهذه الرحلة: {left} من {total}",
@@ -23,6 +103,171 @@
     "en": "Unlock to apply change",
     "ar": "فعّل التذكرة لتطبيق التعديل",
     "reviewed": "2026-12-20"
+  },
+  "app.description": {
+    "en": "Plan a personalised itinerary with Battuta's AI travel planner, explore new places and get notified when you're near cultural sites.",
+    "ar": "خطّط لرحلتك مع مساعد بطوطة الذكي، واكتشف أماكن جديدة، وتلقَّ تنبيهات عند الاقتراب من المواقع الثقافية.",
+    "reviewed": "2026-12-22"
+  },
+  "app.title": {
+    "en": "Battuta: Your AI travel planner",
+    "ar": "بطوطة: مساعدك الذكي لتخطيط السفر",
+    "reviewed": "2026-12-22"
+  },
+  "auth.backToApp": {
+    "en": "Back to app",
+    "ar": "العودة إلى التطبيق",
+    "reviewed": "2026-12-22"
+  },
+  "blog.minRead": {
+    "en": "{count} min read",
+    "ar": "مدة القراءة: {count} د",
+    "reviewed": "2026-12-22"
+  },
+  "blog.subtitle": {
+    "en": "Travel ideas, planning tips and stories from around the world.",
+    "ar": "أفكار للسفر، ونصائح للتخطيط، وحكايات من حول العالم.",
+    "reviewed": "2026-12-22"
+  },
+  "blog.title": {
+    "en": "Battuta blog",
+    "ar": "مدونة بطوطة",
+    "reviewed": "2026-12-22"
+  },
+  "brand.name": {
+    "en": "Battuta",
+    "ar": "بطوطة",
+    "reviewed": "2026-12-22"
+  },
+  "category.architecture": {
+    "en": "Architecture",
+    "ar": "فن العمارة",
+    "reviewed": "2026-12-22"
+  },
+  "category.artCulture": {
+    "en": "Art & culture",
+    "ar": "فن وثقافة",
+    "reviewed": "2026-12-22"
+  },
+  "category.foodMarket": {
+    "en": "Food & markets",
+    "ar": "الطعام والأسواق",
+    "reviewed": "2026-12-22"
+  },
+  "category.history": {
+    "en": "History",
+    "ar": "تاريخ",
+    "reviewed": "2026-12-22"
+  },
+  "category.nature": {
+    "en": "Nature",
+    "ar": "طبيعة",
+    "reviewed": "2026-12-22"
+  },
+  "category.neighbourhood": {
+    "en": "Neighbourhood",
+    "ar": "أحياء",
+    "reviewed": "2026-12-22"
+  },
+  "category.sightseeing": {
+    "en": "Sightseeing",
+    "ar": "معالم سياحية",
+    "reviewed": "2026-12-22"
+  },
+  "category.spiritual": {
+    "en": "Spiritual places",
+    "ar": "أماكن دينية وروحانية",
+    "reviewed": "2026-12-22"
+  },
+  "comingSoon.body": {
+    "en": "We're working on the final details. Check back soon.",
+    "ar": "نعمل على التفاصيل الأخيرة. نلتقي قريبًا.",
+    "reviewed": "2026-12-22"
+  },
+  "comingSoon.eyebrow": {
+    "en": "Coming soon",
+    "ar": "قريبًا",
+    "reviewed": "2026-12-22"
+  },
+  "comingSoon.languageLabel": {
+    "en": "Choose language",
+    "ar": "اختر اللغة",
+    "reviewed": "2026-12-22"
+  },
+  "comingSoon.tagline": {
+    "en": "Battuta Huna, Arabic for \"Battuta is here\"",
+    "ar": "بطوطة هنا",
+    "reviewed": "2026-12-22"
+  },
+  "comingSoon.title": {
+    "en": "Battuta is almost ready",
+    "ar": "اقترب موعد إطلاق بطوطة",
+    "reviewed": "2026-12-22"
+  },
+  "common.backToBlog": {
+    "en": "Back to blog",
+    "ar": "العودة إلى المدونة",
+    "reviewed": "2026-12-22"
+  },
+  "common.backToMyTrips": {
+    "en": "Back to my trips",
+    "ar": "العودة إلى رحلاتي",
+    "reviewed": "2026-12-22"
+  },
+  "common.backToTrip": {
+    "en": "Back to trip",
+    "ar": "العودة إلى الرحلة",
+    "reviewed": "2026-12-22"
+  },
+  "common.loading": {
+    "en": "Loading…",
+    "ar": "جارٍ التحميل…",
+    "reviewed": "2026-12-22"
+  },
+  "customise.budgetLabel": {
+    "en": "Budget",
+    "ar": "الميزانية",
+    "reviewed": "2026-12-22"
+  },
+  "customise.durationInCity": {
+    "en": "{count} days in {city}",
+    "ar": "{city}، عدد الأيام: {count}",
+    "reviewed": "2026-12-22"
+  },
+  "customise.groupTypeLabel": {
+    "en": "Who's travelling?",
+    "ar": "مع من ستسافر؟",
+    "reviewed": "2026-12-22"
+  },
+  "customise.paceLabel": {
+    "en": "Travel pace",
+    "ar": "وتيرة الرحلة",
+    "reviewed": "2026-12-22"
+  },
+  "customise.saveChanges": {
+    "en": "Save changes",
+    "ar": "حفظ التغييرات",
+    "reviewed": "2026-12-22"
+  },
+  "customise.saveFailed": {
+    "en": "Couldn't save your changes.",
+    "ar": "تعذّر حفظ التغييرات.",
+    "reviewed": "2026-12-22"
+  },
+  "customise.saving": {
+    "en": "Saving…",
+    "ar": "جارٍ الحفظ…",
+    "reviewed": "2026-12-22"
+  },
+  "customise.title": {
+    "en": "Customise your trip",
+    "ar": "خصّص رحلتك",
+    "reviewed": "2026-12-22"
+  },
+  "datePicker.knowDates": {
+    "en": "I know my travel dates",
+    "ar": "أعرف تواريخ رحلتي",
+    "reviewed": "2026-12-22"
   },
   "datePicker.month1": {
     "en": "January",
@@ -94,6 +339,11 @@
     "ar": "السنة التالية",
     "reviewed": "2026-12-20"
   },
+  "datePicker.pickMonth": {
+    "en": "Not sure of your dates? Choose a month instead.",
+    "ar": "لم تحدّد تواريخ رحلتك بعد؟ اختر الشهر بدلًا من ذلك.",
+    "reviewed": "2026-12-22"
+  },
   "datePicker.previousMonth": {
     "en": "Previous month",
     "ar": "الشهر السابق",
@@ -138,6 +388,406 @@
     "en": "S",
     "ar": "سبت",
     "reviewed": "2026-12-20"
+  },
+  "email.city.kyoto": {
+    "en": "Kyoto",
+    "ar": "كيوتو",
+    "reviewed": "2026-12-22"
+  },
+  "email.city.maldives": {
+    "en": "Maldives",
+    "ar": "المالديف",
+    "reviewed": "2026-12-22"
+  },
+  "email.city.scotland": {
+    "en": "Scotland",
+    "ar": "اسكتلندا",
+    "reviewed": "2026-12-22"
+  },
+  "email.footer.ignore": {
+    "en": "Didn't request a sign-in code? You can ignore this email.",
+    "ar": "إذا لم تطلب رمز تسجيل الدخول، يمكنك تجاهل هذه الرسالة.",
+    "reviewed": "2026-12-22"
+  },
+  "email.footer.questions": {
+    "en": "Questions? Write to us at {email}",
+    "ar": "لديك سؤال؟ راسلنا عبر البريد الإلكتروني {email}",
+    "reviewed": "2026-12-22"
+  },
+  "email.signIn.button": {
+    "en": "Sign in to Battuta Huna",
+    "ar": "سجّل الدخول إلى بطوطة هنا",
+    "reviewed": "2026-12-22"
+  },
+  "email.signIn.codeHelp": {
+    "en": "Enter the code in Battuta Huna to sign in. It expires in one hour.",
+    "ar": "أدخل الرمز في بطوطة هنا لتسجيل الدخول. تنتهي صلاحيته خلال ساعة.",
+    "reviewed": "2026-12-22"
+  },
+  "email.signIn.codeLabel": {
+    "en": "Your sign-in code",
+    "ar": "رمز تسجيل الدخول الخاص بك",
+    "reviewed": "2026-12-22"
+  },
+  "email.signIn.homeScreen": {
+    "en": "Using Battuta Huna from your phone’s home screen? Enter the code in the app instead.",
+    "ar": "إذا كنت تستخدم بطوطة هنا من الشاشة الرئيسية لهاتفك، فأدخل الرمز في التطبيق مباشرةً.",
+    "reviewed": "2026-12-22"
+  },
+  "email.signIn.intro": {
+    "en": "Here’s your sign-in code. Sign in to save your trips and return to them anytime.",
+    "ar": "إليك رمز تسجيل الدخول. سجّل الدخول لحفظ رحلاتك والعودة إليها متى شئت.",
+    "reviewed": "2026-12-22"
+  },
+  "email.signIn.nextTitle": {
+    "en": "Where to next?",
+    "ar": "ما وجهتك القادمة؟",
+    "reviewed": "2026-12-22"
+  },
+  "email.signIn.preheader": {
+    "en": "Your sign-in code is {code}. It expires in one hour.",
+    "ar": "رمز تسجيل الدخول: {code}. تنتهي صلاحيته خلال ساعة.",
+    "reviewed": "2026-12-22"
+  },
+  "email.signIn.subject": {
+    "en": "Your Battuta Huna sign-in code: {code}",
+    "ar": "رمز تسجيل الدخول إلى بطوطة هنا: {code}",
+    "reviewed": "2026-12-22"
+  },
+  "email.signIn.title": {
+    "en": "Your trip is waiting",
+    "ar": "رحلتك بانتظارك",
+    "reviewed": "2026-12-22"
+  },
+  "explore.allCategories": {
+    "en": "All",
+    "ar": "الكل",
+    "reviewed": "2026-12-22"
+  },
+  "explore.backToMyLocation": {
+    "en": "Back to my location",
+    "ar": "العودة إلى موقعي",
+    "reviewed": "2026-12-22"
+  },
+  "explore.cityPlaceholder": {
+    "en": "e.g. Paris",
+    "ar": "مثلًا: باريس",
+    "reviewed": "2026-12-22"
+  },
+  "explore.culturalDiscovery": {
+    "en": "Discover local culture",
+    "ar": "اكتشف ثقافة المكان",
+    "reviewed": "2026-12-22"
+  },
+  "explore.findingPlace": {
+    "en": "Finding your location…",
+    "ar": "جارٍ تحديد موقعك…",
+    "reviewed": "2026-12-22"
+  },
+  "explore.gatheringSites": {
+    "en": "We're preparing a list of places to explore in your city for the first time. This may take a moment.",
+    "ar": "نجهّز لأول مرة قائمة بأماكن تستحق الزيارة في مدينتك. قد يستغرق ذلك قليلًا من الوقت.",
+    "reviewed": "2026-12-22"
+  },
+  "explore.gatheringSitesFor": {
+    "en": "We're preparing a list of places to explore in {city} for the first time. This may take a moment.",
+    "ar": "نجهّز لأول مرة قائمة بأماكن تستحق الزيارة في {city}. قد يستغرق ذلك قليلًا من الوقت.",
+    "reviewed": "2026-12-22"
+  },
+  "explore.goExplore": {
+    "en": "Explore",
+    "ar": "استكشف",
+    "reviewed": "2026-12-22"
+  },
+  "explore.loadFailed": {
+    "en": "Couldn't load places for this destination right now.",
+    "ar": "تعذّر تحميل الأماكن في هذه الوجهة الآن.",
+    "reviewed": "2026-12-22"
+  },
+  "explore.locating": {
+    "en": "Locating…",
+    "ar": "جارٍ تحديد الموقع…",
+    "reviewed": "2026-12-22"
+  },
+  "explore.locationUnavailable": {
+    "en": "Couldn't detect your location.",
+    "ar": "تعذّر تحديد موقعك.",
+    "reviewed": "2026-12-22"
+  },
+  "explore.nearbyWithinRange": {
+    "en": "{count} places nearby",
+    "ar": "أماكن بالقرب منك: {count}",
+    "reviewed": "2026-12-22"
+  },
+  "explore.noSitesForCategory": {
+    "en": "No places in this category yet.",
+    "ar": "لا توجد أماكن ضمن هذه الفئة بعد.",
+    "reviewed": "2026-12-22"
+  },
+  "explore.pickCity": {
+    "en": "City",
+    "ar": "المدينة",
+    "reviewed": "2026-12-22"
+  },
+  "explore.sitesLoadFailed": {
+    "en": "Couldn't load places.",
+    "ar": "تعذّر تحميل الأماكن.",
+    "reviewed": "2026-12-22"
+  },
+  "explore.topSitesIn": {
+    "en": "{count} recommended places in {city}",
+    "ar": "أماكن مقترحة في {city}: {count}",
+    "reviewed": "2026-12-22"
+  },
+  "explore.tryAgain": {
+    "en": "Try again",
+    "ar": "حاول مرة أخرى",
+    "reviewed": "2026-12-22"
+  },
+  "feedback.close": {
+    "en": "Close",
+    "ar": "إغلاق",
+    "reviewed": "2026-12-22"
+  },
+  "feedback.commentPlaceholder": {
+    "en": "What could we improve or add? (optional)",
+    "ar": "ما الذي يمكننا تحسينه أو إضافته؟ (اختياري)",
+    "reviewed": "2026-12-22"
+  },
+  "feedback.contact": {
+    "en": "You can also contact us:",
+    "ar": "يمكنك أيضًا التواصل معنا:",
+    "reviewed": "2026-12-22"
+  },
+  "feedback.failed": {
+    "en": "Couldn't send your feedback. Please try again.",
+    "ar": "تعذّر إرسال رأيك. حاول مرة أخرى.",
+    "reviewed": "2026-12-22"
+  },
+  "feedback.ratingLabel": {
+    "en": "{rating} out of 5",
+    "ar": "{rating} من 5",
+    "reviewed": "2026-12-22"
+  },
+  "feedback.send": {
+    "en": "Send",
+    "ar": "إرسال",
+    "reviewed": "2026-12-22"
+  },
+  "feedback.sending": {
+    "en": "Sending…",
+    "ar": "جارٍ الإرسال…",
+    "reviewed": "2026-12-22"
+  },
+  "feedback.thanks": {
+    "en": "Thanks for helping us improve Battuta.",
+    "ar": "شكرًا لك، رأيك يساعدنا على تطوير بطوطة.",
+    "reviewed": "2026-12-22"
+  },
+  "feedback.title": {
+    "en": "How was planning your trip?",
+    "ar": "كيف كانت تجربة تخطيط رحلتك؟",
+    "reviewed": "2026-12-22"
+  },
+  "guide.bestTimeOfDay": {
+    "en": "Best times to go out",
+    "ar": "أفضل أوقات الخروج",
+    "reviewed": "2026-12-22"
+  },
+  "guide.gettingAround": {
+    "en": "Getting around",
+    "ar": "التنقل",
+    "reviewed": "2026-12-22"
+  },
+  "guide.languageBasics": {
+    "en": "Language basics",
+    "ar": "أساسيات اللغة",
+    "reviewed": "2026-12-22"
+  },
+  "guide.localCulture": {
+    "en": "Local culture",
+    "ar": "الثقافة المحلية",
+    "reviewed": "2026-12-22"
+  },
+  "guide.moneyPayments": {
+    "en": "Money and payments",
+    "ar": "العملة وطرق الدفع",
+    "reviewed": "2026-12-22"
+  },
+  "guide.safety": {
+    "en": "Safety",
+    "ar": "السلامة",
+    "reviewed": "2026-12-22"
+  },
+  "guide.whatToHave": {
+    "en": "What to bring",
+    "ar": "ما يُنصح بإحضاره",
+    "reviewed": "2026-12-22"
+  },
+  "guide.whereToEat": {
+    "en": "Where to eat",
+    "ar": "أماكن تناول الطعام",
+    "reviewed": "2026-12-22"
+  },
+  "landing.startPlanning": {
+    "en": "Start planning your trip",
+    "ar": "ابدأ التخطيط لرحلتك",
+    "reviewed": "2026-12-22"
+  },
+  "myTrips.empty": {
+    "en": "No trips yet. Head to Plan to create your first itinerary.",
+    "ar": "لا توجد رحلات بعد. توجّه إلى صفحة التخطيط لإعداد برنامج رحلتك الأولى.",
+    "reviewed": "2026-12-22"
+  },
+  "myTrips.loadFailed": {
+    "en": "Couldn't load your trips.",
+    "ar": "تعذّر تحميل رحلاتك.",
+    "reviewed": "2026-12-22"
+  },
+  "myTrips.loading": {
+    "en": "Loading your trips…",
+    "ar": "جارٍ تحميل رحلاتك…",
+    "reviewed": "2026-12-22"
+  },
+  "myTrips.planning": {
+    "en": "Planning…",
+    "ar": "قيد التخطيط…",
+    "reviewed": "2026-12-22"
+  },
+  "myTrips.title": {
+    "en": "My trips",
+    "ar": "رحلاتي",
+    "reviewed": "2026-12-22"
+  },
+  "notification.group1": {
+    "en": "Take a look around. There are {count} places nearby to explore.",
+    "ar": "ألقِ نظرة حولك، فبالقرب منك {count} من الأماكن التي يمكنك استكشافها.",
+    "reviewed": "2026-12-22"
+  },
+  "notification.group2": {
+    "en": "Get to know the neighbourhood. We've found {count} interesting places nearby.",
+    "ar": "تعرّف على المنطقة من حولك. وجدنا {count} من الأماكن التي قد تثير اهتمامك.",
+    "reviewed": "2026-12-22"
+  },
+  "notification.group3": {
+    "en": "Got a little time? Explore {count} places near you.",
+    "ar": "لديك بعض الوقت؟ يمكنك استكشاف {count} من الأماكن القريبة.",
+    "reviewed": "2026-12-22"
+  },
+  "notification.group4": {
+    "en": "See what else is nearby. Browse {count} places around you.",
+    "ar": "اكتشف المزيد في محيطك. تصفّح {count} من الأماكن القريبة.",
+    "reviewed": "2026-12-22"
+  },
+  "notification.nearMany": {
+    "en": "{count} places nearby",
+    "ar": "أماكن بالقرب منك: {count}",
+    "reviewed": "2026-12-22"
+  },
+  "notification.nearOne": {
+    "en": "You're near {place}",
+    "ar": "أنت بالقرب من {place}",
+    "reviewed": "2026-12-22"
+  },
+  "offline.available": {
+    "en": "Available offline",
+    "ar": "متاحة دون إنترنت",
+    "reviewed": "2026-12-22"
+  },
+  "offline.mapNeedsConnection": {
+    "en": "You need an internet connection to view the map. Your itinerary, guide and places are still available.",
+    "ar": "تحتاج الخريطة إلى اتصال بالإنترنت. يمكنك الاطلاع على برنامج رحلتك ودليل السفر والأماكن دون إنترنت.",
+    "reviewed": "2026-12-22"
+  },
+  "offline.remove": {
+    "en": "Remove",
+    "ar": "إزالة",
+    "reviewed": "2026-12-22"
+  },
+  "offline.save": {
+    "en": "Save for offline access",
+    "ar": "حفظ للاستخدام دون إنترنت",
+    "reviewed": "2026-12-22"
+  },
+  "offline.saveFailed": {
+    "en": "Couldn't save: not enough space on this device.",
+    "ar": "تعذّر الحفظ: لا توجد مساحة كافية على هذا الجهاز.",
+    "reviewed": "2026-12-22"
+  },
+  "offline.saving": {
+    "en": "Saving for offline access…",
+    "ar": "جارٍ الحفظ للاستخدام دون إنترنت…",
+    "reviewed": "2026-12-22"
+  },
+  "offline.showingCopy": {
+    "en": "You're offline. You're viewing the copy saved on {date}.",
+    "ar": "لا يوجد اتصال بالإنترنت. أنت الآن تطّلع على النسخة المحفوظة بتاريخ {date}.",
+    "reviewed": "2026-12-22"
+  },
+  "placeReport.cancel": {
+    "en": "Cancel",
+    "ar": "إلغاء",
+    "reviewed": "2026-12-22"
+  },
+  "placeReport.closed": {
+    "en": "It's closed",
+    "ar": "المكان مغلق",
+    "reviewed": "2026-12-22"
+  },
+  "placeReport.duplicate": {
+    "en": "It's listed twice",
+    "ar": "المكان مكرر",
+    "reviewed": "2026-12-22"
+  },
+  "placeReport.failed": {
+    "en": "Couldn't send your report. Please try again.",
+    "ar": "تعذّر إرسال البلاغ. حاول مرة أخرى.",
+    "reviewed": "2026-12-22"
+  },
+  "placeReport.link": {
+    "en": "Report a problem",
+    "ar": "الإبلاغ عن مشكلة",
+    "reviewed": "2026-12-22"
+  },
+  "placeReport.notePlaceholder": {
+    "en": "Tell us more (optional)",
+    "ar": "أضف المزيد من التفاصيل (اختياري)",
+    "reviewed": "2026-12-22"
+  },
+  "placeReport.other": {
+    "en": "Something else",
+    "ar": "مشكلة أخرى",
+    "reviewed": "2026-12-22"
+  },
+  "placeReport.send": {
+    "en": "Send report",
+    "ar": "إرسال البلاغ",
+    "reviewed": "2026-12-22"
+  },
+  "placeReport.sending": {
+    "en": "Sending…",
+    "ar": "جارٍ الإرسال…",
+    "reviewed": "2026-12-22"
+  },
+  "placeReport.sent": {
+    "en": "Thanks for letting us know. We'll review this place.",
+    "ar": "شكرًا على تنبيهنا. سنراجع معلومات هذا المكان.",
+    "reviewed": "2026-12-22"
+  },
+  "placeReport.title": {
+    "en": "What needs fixing?",
+    "ar": "ما المشكلة؟",
+    "reviewed": "2026-12-22"
+  },
+  "placeReport.wrong_info": {
+    "en": "Wrong details or photo",
+    "ar": "معلومات أو صورة غير صحيحة",
+    "reviewed": "2026-12-22"
+  },
+  "placeReport.wrong_location": {
+    "en": "Wrong location on the map",
+    "ar": "الموقع على الخريطة غير صحيح",
+    "reviewed": "2026-12-22"
   },
   "plan.activityBadge": {
     "en": "Activity",
@@ -364,6 +1014,31 @@
     "ar": "برنامج حافل",
     "reviewed": "2026-12-20"
   },
+  "plan.panel.noSites": {
+    "en": "No places found for this destination yet.",
+    "ar": "لم نعثر على أماكن لهذه الوجهة بعد.",
+    "reviewed": "2026-12-22"
+  },
+  "plan.panel.planTrip": {
+    "en": "Plan a trip",
+    "ar": "خطّط لرحلة",
+    "reviewed": "2026-12-22"
+  },
+  "plan.panel.popularFrom": {
+    "en": "Popular destinations from {city}",
+    "ar": "وجهات سفر رائجة من {city}",
+    "reviewed": "2026-12-22"
+  },
+  "plan.panel.popularGeneric": {
+    "en": "Popular destinations",
+    "ar": "وجهات سفر رائجة",
+    "reviewed": "2026-12-22"
+  },
+  "plan.panel.popularIn": {
+    "en": "Popular places in {city}",
+    "ar": "أماكن رائجة في {city}",
+    "reviewed": "2026-12-22"
+  },
   "plan.pickMyselfEcho": {
     "en": "I'll pick the places myself.",
     "ar": "سأختار الأماكن بنفسي.",
@@ -453,6 +1128,691 @@
     "en": "Plan a trip to {city}",
     "ar": "خطّط لرحلة إلى {city}",
     "reviewed": "2026-12-20"
+  },
+  "planWait.autoBody": {
+    "en": "This may take about a minute.",
+    "ar": "قد يستغرق ذلك نحو دقيقة.",
+    "reviewed": "2026-12-22"
+  },
+  "planWait.autoReady": {
+    "en": "Your itinerary is ready!",
+    "ar": "برنامج رحلتك جاهز!",
+    "reviewed": "2026-12-22"
+  },
+  "planWait.autoTitle": {
+    "en": "Putting together your itinerary for {destination}…",
+    "ar": "نعدّ برنامج رحلتك إلى {destination}…",
+    "reviewed": "2026-12-22"
+  },
+  "planWait.browseBody": {
+    "en": "This may take about a minute.",
+    "ar": "قد يستغرق ذلك نحو دقيقة.",
+    "reviewed": "2026-12-22"
+  },
+  "planWait.browseReady": {
+    "en": "Your suggested places are ready!",
+    "ar": "الأماكن المقترحة جاهزة!",
+    "reviewed": "2026-12-22"
+  },
+  "planWait.browseTitle": {
+    "en": "Finding places for your trip to {destination}…",
+    "ar": "نبحث عن أماكن تناسب رحلتك إلى {destination}…",
+    "reviewed": "2026-12-22"
+  },
+  "planWait.formBody": {
+    "en": "Sign in to save your trip and access it from any device.",
+    "ar": "سجّل الدخول لحفظ رحلتك والوصول إليها من أي جهاز.",
+    "reviewed": "2026-12-22"
+  },
+  "planWait.formTitle": {
+    "en": "Save your trip while you wait",
+    "ar": "احفظ رحلتك أثناء الانتظار",
+    "reviewed": "2026-12-22"
+  },
+  "planWait.readyBody": {
+    "en": "Finish signing in to save your trip, or continue without signing in.",
+    "ar": "أكمل تسجيل الدخول لحفظ رحلتك، أو تابع دون تسجيل الدخول.",
+    "reviewed": "2026-12-22"
+  },
+  "planWait.signedIn": {
+    "en": "You're signed in. Your trip will be saved to your account.",
+    "ar": "سجّلت الدخول بنجاح. سنحفظ رحلتك في حسابك.",
+    "reviewed": "2026-12-22"
+  },
+  "planWait.skipToPlaces": {
+    "en": "Continue to places",
+    "ar": "متابعة إلى الأماكن",
+    "reviewed": "2026-12-22"
+  },
+  "planWait.skipToTrip": {
+    "en": "Continue to my trip",
+    "ar": "متابعة إلى رحلتي",
+    "reviewed": "2026-12-22"
+  },
+  "poiCard.viewMore": {
+    "en": "View details",
+    "ar": "عرض التفاصيل",
+    "reviewed": "2026-12-22"
+  },
+  "print.back": {
+    "en": "← Back to the trip",
+    "ar": "→ العودة إلى الرحلة",
+    "reviewed": "2026-12-22"
+  },
+  "print.footer": {
+    "en": "Planned with Battuta | battutahuna.com",
+    "ar": "أُعدّ برنامج الرحلة مع بطوطة | battutahuna.com",
+    "reviewed": "2026-12-22"
+  },
+  "print.hint": {
+    "en": "In the print window, select \"Save as PDF\" to keep a copy on your device.",
+    "ar": "من نافذة الطباعة، اختر «حفظ بصيغة PDF» للاحتفاظ بنسخة على جهازك.",
+    "reviewed": "2026-12-22"
+  },
+  "print.printOrSave": {
+    "en": "Print or save as PDF",
+    "ar": "طباعة أو حفظ بصيغة PDF",
+    "reviewed": "2026-12-22"
+  },
+  "settings.account": {
+    "en": "Account",
+    "ar": "الحساب",
+    "reviewed": "2026-12-22"
+  },
+  "settings.data": {
+    "en": "Data",
+    "ar": "البيانات",
+    "reviewed": "2026-12-22"
+  },
+  "settings.detection": {
+    "en": "Nearby alerts",
+    "ar": "تنبيهات الأماكن القريبة",
+    "reviewed": "2026-12-22"
+  },
+  "settings.guest": {
+    "en": "Guest",
+    "ar": "ضيف",
+    "reviewed": "2026-12-22"
+  },
+  "settings.inAppToasts": {
+    "en": "In-app notifications",
+    "ar": "تنبيهات داخل التطبيق",
+    "reviewed": "2026-12-22"
+  },
+  "settings.inAppToastsDescription": {
+    "en": "Show alerts while you're using Battuta",
+    "ar": "عرض التنبيهات أثناء استخدام بطوطة",
+    "reviewed": "2026-12-22"
+  },
+  "settings.language": {
+    "en": "Language",
+    "ar": "اللغة",
+    "reviewed": "2026-12-22"
+  },
+  "settings.languageDescription": {
+    "en": "Choose your preferred language",
+    "ar": "اختر اللغة التي تفضّل استخدامها في التطبيق",
+    "reviewed": "2026-12-22"
+  },
+  "settings.notifications": {
+    "en": "Device notifications",
+    "ar": "إشعارات الجهاز",
+    "reviewed": "2026-12-22"
+  },
+  "settings.notificationsDescription": {
+    "en": "Receive notifications when you're near a place",
+    "ar": "تلقَّ إشعارات عند الاقتراب من مكان يستحق الزيارة",
+    "reviewed": "2026-12-22"
+  },
+  "settings.preferences": {
+    "en": "Preferences",
+    "ar": "التفضيلات",
+    "reviewed": "2026-12-22"
+  },
+  "settings.resetHistory": {
+    "en": "Reset discovery history",
+    "ar": "إعادة ضبط سجل الاستكشاف",
+    "reviewed": "2026-12-22"
+  },
+  "settings.resetHistoryDescription": {
+    "en": "Allow nearby notifications to appear again",
+    "ar": "تلقَّ تنبيهات الأماكن القريبة مجددًا",
+    "reviewed": "2026-12-22"
+  },
+  "settings.signIn": {
+    "en": "SIGN IN",
+    "ar": "تسجيل الدخول",
+    "reviewed": "2026-12-22"
+  },
+  "settings.signInDescription": {
+    "en": "Sign in to save and access your trips across devices",
+    "ar": "سجّل الدخول لحفظ رحلاتك والوصول إليها من أجهزتك المختلفة",
+    "reviewed": "2026-12-22"
+  },
+  "settings.signOut": {
+    "en": "SIGN OUT",
+    "ar": "تسجيل الخروج",
+    "reviewed": "2026-12-22"
+  },
+  "settings.signedIn": {
+    "en": "Signed in",
+    "ar": "تم تسجيل الدخول",
+    "reviewed": "2026-12-22"
+  },
+  "settings.sitesInCity": {
+    "en": "Places in {city}",
+    "ar": "أماكن في {city}",
+    "reviewed": "2026-12-22"
+  },
+  "settings.sitesNearby": {
+    "en": "Places nearby",
+    "ar": "أماكن قريبة",
+    "reviewed": "2026-12-22"
+  },
+  "settings.sitesVisited": {
+    "en": "Places visited",
+    "ar": "أماكن زرتها",
+    "reviewed": "2026-12-22"
+  },
+  "settings.syncedDescription": {
+    "en": "Your trips are synced to this account",
+    "ar": "رحلاتك متزامنة مع هذا الحساب",
+    "reviewed": "2026-12-22"
+  },
+  "settings.title": {
+    "en": "Settings",
+    "ar": "الإعدادات",
+    "reviewed": "2026-12-22"
+  },
+  "settings.yourJourney": {
+    "en": "Your discoveries",
+    "ar": "اكتشافاتك",
+    "reviewed": "2026-12-22"
+  },
+  "share.afterEdit": {
+    "en": "Trip updated. Share the latest itinerary with your travel companions?",
+    "ar": "تم تحديث الرحلة. هل تريد مشاركة البرنامج الجديد مع من سيرافقك؟",
+    "reviewed": "2026-12-22"
+  },
+  "share.builtBody": {
+    "en": "Share it with your travel companions so everyone knows the plan.",
+    "ar": "شارك برنامج الرحلة مع من سيرافقك ليتمكن الجميع من الاطلاع عليه.",
+    "reviewed": "2026-12-22"
+  },
+  "share.builtTitle": {
+    "en": "Your itinerary is ready!",
+    "ar": "برنامج رحلتك جاهز!",
+    "reviewed": "2026-12-22"
+  },
+  "share.close": {
+    "en": "Close",
+    "ar": "إغلاق",
+    "reviewed": "2026-12-22"
+  },
+  "share.copied": {
+    "en": "Link copied",
+    "ar": "تم نسخ الرابط",
+    "reviewed": "2026-12-22"
+  },
+  "share.copyLink": {
+    "en": "Copy link",
+    "ar": "نسخ الرابط",
+    "reviewed": "2026-12-22"
+  },
+  "share.cta": {
+    "en": "Share trip",
+    "ar": "مشاركة الرحلة",
+    "reviewed": "2026-12-22"
+  },
+  "share.liveNotice": {
+    "en": "Sharing is on. The link always shows the latest itinerary.",
+    "ar": "المشاركة مفعّلة. يعرض الرابط دائمًا أحدث برنامج للرحلة.",
+    "reviewed": "2026-12-22"
+  },
+  "share.moreWays": {
+    "en": "More ways to share",
+    "ar": "طرق أخرى للمشاركة",
+    "reviewed": "2026-12-22"
+  },
+  "share.notNow": {
+    "en": "Not now",
+    "ar": "ليس الآن",
+    "reviewed": "2026-12-22"
+  },
+  "share.plannedBy": {
+    "en": "Planned by (optional)",
+    "ar": "اسم من أعدّ الرحلة (اختياري)",
+    "reviewed": "2026-12-22"
+  },
+  "share.plannedByPlaceholder": {
+    "en": "Your first name",
+    "ar": "اسمك الأول",
+    "reviewed": "2026-12-22"
+  },
+  "share.prepareFailed": {
+    "en": "Couldn't create the link. Please try again.",
+    "ar": "تعذّر إنشاء الرابط. حاول مرة أخرى.",
+    "reviewed": "2026-12-22"
+  },
+  "share.showDates": {
+    "en": "Show the trip dates",
+    "ar": "إظهار تواريخ الرحلة",
+    "reviewed": "2026-12-22"
+  },
+  "share.showDatesHint": {
+    "en": "Turn this off to show only the month, without specific dates.",
+    "ar": "عند إيقاف هذا الخيار، سيظهر شهر الرحلة فقط دون تواريخها المحددة.",
+    "reviewed": "2026-12-22"
+  },
+  "share.stop": {
+    "en": "Stop sharing",
+    "ar": "إيقاف المشاركة",
+    "reviewed": "2026-12-22"
+  },
+  "share.subtitle": {
+    "en": "The people you share with can view the latest itinerary in Arabic or English, without signing in.",
+    "ar": "يمكن لمن تشارك الرحلة معهم الاطلاع على أحدث برنامج لها بالعربية أو الإنجليزية، دون تسجيل الدخول.",
+    "reviewed": "2026-12-22"
+  },
+  "share.title": {
+    "en": "Share your trip",
+    "ar": "شارك رحلتك",
+    "reviewed": "2026-12-22"
+  },
+  "share.updateFailed": {
+    "en": "Couldn't update sharing. Please try again.",
+    "ar": "تعذّر تحديث المشاركة. حاول مرة أخرى.",
+    "reviewed": "2026-12-22"
+  },
+  "share.whatsapp": {
+    "en": "Send on WhatsApp",
+    "ar": "إرسال عبر واتساب",
+    "reviewed": "2026-12-22"
+  },
+  "sharedTrip.planYourOwnCta": {
+    "en": "Plan your own trip",
+    "ar": "خطّط لرحلتك",
+    "reviewed": "2026-12-22"
+  },
+  "sharedTrip.planYourOwnInvite": {
+    "en": "Planning a trip of your own? Build a personalised day-by-day itinerary with Battuta in minutes.",
+    "ar": "تخطّط لرحلة قادمة؟ أعدّ برنامجًا يوميًا يناسبك مع بطوطة خلال دقائق.",
+    "reviewed": "2026-12-22"
+  },
+  "sharedTrip.planYourOwnLink": {
+    "en": "Plan your own trip →",
+    "ar": "خطّط لرحلتك ←",
+    "reviewed": "2026-12-22"
+  },
+  "sharedTrip.plannedBy": {
+    "en": "Planned by {name}",
+    "ar": "إعداد الرحلة: {name}",
+    "reviewed": "2026-12-22"
+  },
+  "sharedTrip.unavailableBody": {
+    "en": "Sharing may have been turned off, or the link may be incorrect.",
+    "ar": "ربما أُوقفت مشاركة الرحلة، أو أن الرابط غير صحيح.",
+    "reviewed": "2026-12-22"
+  },
+  "sharedTrip.unavailableTitle": {
+    "en": "This trip isn't available.",
+    "ar": "هذه الرحلة غير متاحة.",
+    "reviewed": "2026-12-22"
+  },
+  "sidebar.about": {
+    "en": "About",
+    "ar": "عن بطوطة",
+    "reviewed": "2026-12-22"
+  },
+  "sidebar.blog": {
+    "en": "Blog",
+    "ar": "المدونة",
+    "reviewed": "2026-12-22"
+  },
+  "sidebar.closeMenu": {
+    "en": "Close menu",
+    "ar": "إغلاق القائمة",
+    "reviewed": "2026-12-22"
+  },
+  "sidebar.collapseMenu": {
+    "en": "Collapse menu",
+    "ar": "تصغير القائمة",
+    "reviewed": "2026-12-22"
+  },
+  "sidebar.expandMenu": {
+    "en": "Expand menu",
+    "ar": "توسيع القائمة",
+    "reviewed": "2026-12-22"
+  },
+  "sidebar.explore": {
+    "en": "Explore",
+    "ar": "استكشف",
+    "reviewed": "2026-12-22"
+  },
+  "sidebar.myTrips": {
+    "en": "My trips",
+    "ar": "رحلاتي",
+    "reviewed": "2026-12-22"
+  },
+  "sidebar.openMenu": {
+    "en": "Open menu",
+    "ar": "فتح القائمة",
+    "reviewed": "2026-12-22"
+  },
+  "sidebar.plan": {
+    "en": "Plan",
+    "ar": "خطّط",
+    "reviewed": "2026-12-22"
+  },
+  "sidebar.settings": {
+    "en": "Settings",
+    "ar": "الإعدادات",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.account": {
+    "en": "Your account",
+    "ar": "حسابك",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.close": {
+    "en": "Close",
+    "ar": "إغلاق",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.codeBody": {
+    "en": "We’ve sent a 6-digit code to {email}. Enter it below or use the link in the email.",
+    "ar": "أرسلنا رمزًا مكوّنًا من 6 أرقام إلى {email}. أدخله أدناه أو استخدم الرابط في الرسالة.",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.codePlaceholder": {
+    "en": "6-digit code",
+    "ar": "رمز من 6 أرقام",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.consent": {
+    "en": "Send me trip ideas and offers by email",
+    "ar": "أرغب في تلقّي أفكار للرحلات وعروض عبر البريد الإلكتروني.",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.continue": {
+    "en": "Continue",
+    "ar": "متابعة",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.differentEmail": {
+    "en": "Use another email address",
+    "ar": "استخدم بريدًا إلكترونيًا آخر",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.emailPlaceholder": {
+    "en": "Your email address",
+    "ar": "بريدك الإلكتروني",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.google": {
+    "en": "Continue with Google",
+    "ar": "المتابعة باستخدام Google",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.googleFailed": {
+    "en": "Google sign-in didn't start. Try again, or use your email.",
+    "ar": "تعذّر بدء تسجيل الدخول عبر Google. حاول مرة أخرى أو استخدم بريدك الإلكتروني.",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.googleWaiting": {
+    "en": "Finish signing in in the Google window…",
+    "ar": "أكمل تسجيل الدخول في نافذة Google…",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.invalidEmail": {
+    "en": "Enter a valid email address.",
+    "ar": "أدخل عنوان بريد إلكتروني صحيحًا.",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.maybeLater": {
+    "en": "Maybe later",
+    "ar": "ليس الآن",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.menuButton": {
+    "en": "Sign in",
+    "ar": "تسجيل الدخول",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.namePlaceholder": {
+    "en": "Your name (optional)",
+    "ar": "اسمك (اختياري)",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.or": {
+    "en": "or use your email",
+    "ar": "أو استخدم بريدك الإلكتروني",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.privacy": {
+    "en": "We use your email to save your trips and sign you in.",
+    "ar": "نستخدم بريدك الإلكتروني لحفظ رحلاتك وتسجيل دخولك.",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.resend": {
+    "en": "Send a new code",
+    "ar": "إرسال رمز جديد",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.resendIn": {
+    "en": "New code in {seconds}s",
+    "ar": "يمكن طلب رمز جديد بعد {seconds} ث",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.sendFailed": {
+    "en": "Couldn't send the email. Please try again.",
+    "ar": "تعذّر إرسال رسالة البريد الإلكتروني. حاول مرة أخرى.",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.sending": {
+    "en": "Sending…",
+    "ar": "جارٍ الإرسال…",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.subtitle": {
+    "en": "Sign in to save your trips and access them from any device.",
+    "ar": "سجّل الدخول لحفظ رحلاتك والوصول إليها من أي جهاز.",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.title": {
+    "en": "Save your trips",
+    "ar": "احفظ رحلاتك",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.tripBoxBody": {
+    "en": "Sign in to save your trip and access it from any device.",
+    "ar": "سجّل الدخول لحفظ رحلتك والوصول إليها من أي جهاز.",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.tripBoxCta": {
+    "en": "Sign in to save",
+    "ar": "سجّل الدخول للحفظ",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.tripBoxTitle": {
+    "en": "Save your trip",
+    "ar": "احفظ رحلتك",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.verify": {
+    "en": "Sign in",
+    "ar": "تسجيل الدخول",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.verifying": {
+    "en": "Verifying code…",
+    "ar": "جارٍ التحقق من الرمز…",
+    "reviewed": "2026-12-22"
+  },
+  "signIn.wrongCode": {
+    "en": "That code didn't work. Check it or request a new one.",
+    "ar": "لم يتم قبول الرمز. تحقّق منه أو اطلب رمزًا جديدًا.",
+    "reviewed": "2026-12-22"
+  },
+  "siteDetail.bookNow": {
+    "en": "Book now",
+    "ar": "احجز الآن",
+    "reviewed": "2026-12-22"
+  },
+  "siteDetail.close": {
+    "en": "Close",
+    "ar": "إغلاق",
+    "reviewed": "2026-12-22"
+  },
+  "siteDetail.goToPhoto": {
+    "en": "Go to photo {number}",
+    "ar": "الانتقال إلى الصورة {number}",
+    "reviewed": "2026-12-22"
+  },
+  "siteDetail.loading": {
+    "en": "Loading…",
+    "ar": "جارٍ التحميل…",
+    "reviewed": "2026-12-22"
+  },
+  "siteDetail.nextPhoto": {
+    "en": "Next photo",
+    "ar": "الصورة التالية",
+    "reviewed": "2026-12-22"
+  },
+  "siteDetail.notFound": {
+    "en": "Couldn't find \"{name}\".",
+    "ar": "لم نعثر على «{name}».",
+    "reviewed": "2026-12-22"
+  },
+  "siteDetail.openInMaps": {
+    "en": "Open in maps",
+    "ar": "فتح في الخرائط",
+    "reviewed": "2026-12-22"
+  },
+  "siteDetail.previousPhoto": {
+    "en": "Previous photo",
+    "ar": "الصورة السابقة",
+    "reviewed": "2026-12-22"
+  },
+  "swap.askAi": {
+    "en": "Ask Battuta",
+    "ar": "اسأل بطوطة",
+    "reviewed": "2026-12-22"
+  },
+  "swap.askAiAria": {
+    "en": "Ask Battuta",
+    "ar": "اسأل بطوطة",
+    "reviewed": "2026-12-22"
+  },
+  "swap.askPlaceholder": {
+    "en": "e.g. \"somewhere quieter\" or \"a local food experience\"",
+    "ar": "مثلًا: «مكان أكثر هدوءًا» أو «تجربة طعام محلية»",
+    "reviewed": "2026-12-22"
+  },
+  "swap.asking": {
+    "en": "Finding alternatives…",
+    "ar": "نبحث عن بدائل تناسبك…",
+    "reviewed": "2026-12-22"
+  },
+  "swap.clearSuggestions": {
+    "en": "Clear suggestions",
+    "ar": "مسح الاقتراحات",
+    "reviewed": "2026-12-22"
+  },
+  "swap.close": {
+    "en": "Close",
+    "ar": "إغلاق",
+    "reviewed": "2026-12-22"
+  },
+  "swap.noAlternatives": {
+    "en": "No alternatives found for {city}.",
+    "ar": "لم نعثر على أماكن بديلة في {city}.",
+    "reviewed": "2026-12-22"
+  },
+  "swap.orBrowseManually": {
+    "en": "Or browse other places",
+    "ar": "أو تصفّح أماكن أخرى",
+    "reviewed": "2026-12-22"
+  },
+  "swap.replaceTitle": {
+    "en": "Replace \"{name}\"",
+    "ar": "استبدال «{name}»",
+    "reviewed": "2026-12-22"
+  },
+  "swap.swapFailed": {
+    "en": "Couldn't replace this place.",
+    "ar": "تعذّر استبدال هذا المكان.",
+    "reviewed": "2026-12-22"
+  },
+  "tag.adventure": {
+    "en": "Adventure",
+    "ar": "مغامرات",
+    "reviewed": "2026-12-22"
+  },
+  "tag.bestInAutumn": {
+    "en": "Best in autumn",
+    "ar": "الأفضل في الخريف",
+    "reviewed": "2026-12-22"
+  },
+  "tag.bestInSpring": {
+    "en": "Best in spring",
+    "ar": "الأفضل في الربيع",
+    "reviewed": "2026-12-22"
+  },
+  "tag.bestInSummer": {
+    "en": "Best in summer",
+    "ar": "الأفضل في الصيف",
+    "reviewed": "2026-12-22"
+  },
+  "tag.bestInWinter": {
+    "en": "Best in winter",
+    "ar": "الأفضل في الشتاء",
+    "reviewed": "2026-12-22"
+  },
+  "tag.familyFriendly": {
+    "en": "Family-friendly",
+    "ar": "مناسب للعائلات",
+    "reviewed": "2026-12-22"
+  },
+  "tag.romantic": {
+    "en": "Romantic",
+    "ar": "رومانسي",
+    "reviewed": "2026-12-22"
+  },
+  "trip.dayFallback": {
+    "en": "Day {number}",
+    "ar": "اليوم {number}",
+    "reviewed": "2026-12-22"
+  },
+  "trip.dayLabel": {
+    "en": "Day {number}",
+    "ar": "اليوم {number}",
+    "reviewed": "2026-12-22"
+  },
+  "trip.daysUnit": {
+    "en": "{count} days",
+    "ar": "عدد الأيام: {count}",
+    "reviewed": "2026-12-22"
+  },
+  "trip.guideTab": {
+    "en": "Travel guide",
+    "ar": "دليل السفر",
+    "reviewed": "2026-12-22"
+  },
+  "trip.itineraryTab": {
+    "en": "Itinerary",
+    "ar": "برنامج الرحلة",
+    "reviewed": "2026-12-22"
+  },
+  "trip.loadFailed": {
+    "en": "Couldn't load the trip.",
+    "ar": "تعذّر تحميل الرحلة.",
+    "reviewed": "2026-12-22"
+  },
+  "trip.notFound": {
+    "en": "Trip not found.",
+    "ar": "لم نعثر على الرحلة.",
+    "reviewed": "2026-12-22"
   },
   "tripChat.actionFailed": {
     "en": "Couldn't complete this action. Please try again.",
@@ -618,5 +1978,140 @@
     "en": "Day {day}: about {travelMinutes} min from {name} to {nextName}, but only {gapMinutes} min between them",
     "ar": "اليوم {day}: الطريق من {name} إلى {nextName} يستغرق نحو {travelMinutes} دقيقة، والوقت بينهما {gapMinutes} دقيقة فقط",
     "reviewed": "2026-12-20"
+  },
+  "tripContent.mapView": {
+    "en": "Map view",
+    "ar": "عرض الخريطة",
+    "reviewed": "2026-12-22"
+  },
+  "tripContent.noItinerary": {
+    "en": "Your trip doesn't have an itinerary yet.",
+    "ar": "لا يوجد برنامج لهذه الرحلة بعد.",
+    "reviewed": "2026-12-22"
+  },
+  "tripContent.noTipsForCity": {
+    "en": "No local tips for {city} yet.",
+    "ar": "لا توجد نصائح محلية عن {city} بعد.",
+    "reviewed": "2026-12-22"
+  },
+  "tripContent.readMore": {
+    "en": "Read more",
+    "ar": "قراءة المزيد",
+    "reviewed": "2026-12-22"
+  },
+  "tripContent.showLess": {
+    "en": "Show less",
+    "ar": "عرض أقل",
+    "reviewed": "2026-12-22"
+  },
+  "tripContent.swapAria": {
+    "en": "Replace {name}",
+    "ar": "استبدال {name}",
+    "reviewed": "2026-12-22"
+  },
+  "tripDetail.editTrip": {
+    "en": "Edit trip",
+    "ar": "تعديل الرحلة",
+    "reviewed": "2026-12-22"
+  },
+  "tripDetail.loading": {
+    "en": "Loading trip…",
+    "ar": "جارٍ تحميل الرحلة…",
+    "reviewed": "2026-12-22"
+  },
+  "tripDetail.manageSharing": {
+    "en": "Manage",
+    "ar": "إدارة",
+    "reviewed": "2026-12-22"
+  },
+  "tripDetail.share": {
+    "en": "Share",
+    "ar": "مشاركة",
+    "reviewed": "2026-12-22"
+  },
+  "tripDetail.shareableNotice": {
+    "en": "The people you share the link with can view this trip.",
+    "ar": "يمكن لمن تشارك الرابط معهم الاطلاع على هذه الرحلة.",
+    "reviewed": "2026-12-22"
+  },
+  "tripMap.mapUnavailable": {
+    "en": "The map isn't available right now.",
+    "ar": "الخريطة غير متاحة حاليًا.",
+    "reviewed": "2026-12-22"
+  },
+  "tripMap.noLocatedStops": {
+    "en": "No places on this day's itinerary have map locations yet.",
+    "ar": "لا تتوفر مواقع على الخريطة لأماكن هذا اليوم.",
+    "reviewed": "2026-12-22"
+  },
+  "tripMap.openInGoogleMaps": {
+    "en": "Open in Google Maps",
+    "ar": "فتح في خرائط Google",
+    "reviewed": "2026-12-22"
+  },
+  "waitlist.countryLabel": {
+    "en": "Your country (optional)",
+    "ar": "بلدك (اختياري)",
+    "reviewed": "2026-12-22"
+  },
+  "waitlist.countryOther": {
+    "en": "Other country",
+    "ar": "بلد آخر",
+    "reviewed": "2026-12-22"
+  },
+  "waitlist.emailPlaceholder": {
+    "en": "Your email",
+    "ar": "بريدك الإلكتروني",
+    "reviewed": "2026-12-22"
+  },
+  "waitlist.failed": {
+    "en": "Couldn't add you to the waitlist. Please try again.",
+    "ar": "تعذّر تسجيلك في قائمة الانتظار. حاول مرة أخرى.",
+    "reviewed": "2026-12-22"
+  },
+  "waitlist.invalidEmail": {
+    "en": "Please enter a valid email address.",
+    "ar": "يرجى إدخال بريد إلكتروني صحيح.",
+    "reviewed": "2026-12-22"
+  },
+  "waitlist.inviteInvalid": {
+    "en": "This invitation link is no longer active. Join the waitlist and we'll send you a new one.",
+    "ar": "رابط الدعوة غير فعّال. انضم إلى قائمة الانتظار وسنرسل لك رابطًا جديدًا.",
+    "reviewed": "2026-12-22"
+  },
+  "waitlist.inviteOffline": {
+    "en": "We couldn't check your invitation. Connect to the internet and open the link again.",
+    "ar": "تعذّر التحقق من دعوتك. اتصل بالإنترنت وافتح الرابط مرة أخرى.",
+    "reviewed": "2026-12-22"
+  },
+  "waitlist.inviteUsed": {
+    "en": "This invitation has reached its device limit. Join the waitlist for your own invitation.",
+    "ar": "بلغت هذه الدعوة الحد المسموح به من الأجهزة. انضم إلى قائمة الانتظار للحصول على دعوتك الخاصة.",
+    "reviewed": "2026-12-22"
+  },
+  "waitlist.joined": {
+    "en": "You're on the list. We'll email you when your invitation is ready.",
+    "ar": "تم تسجيلك في قائمة الانتظار. سنرسل دعوتك عبر البريد الإلكتروني عندما تصبح جاهزة.",
+    "reviewed": "2026-12-22"
+  },
+  "waitlist.privacy": {
+    "en": "We'll only use your email to invite you to Battuta.",
+    "ar": "سنستخدم بريدك الإلكتروني فقط لدعوتك إلى بطوطة.",
+    "reviewed": "2026-12-22"
+  },
+  "waitlist.sending": {
+    "en": "Joining…",
+    "ar": "جارٍ الانضمام…",
+    "reviewed": "2026-12-22"
+  },
+  "waitlist.submit": {
+    "en": "Join the waitlist",
+    "ar": "انضم إلى قائمة الانتظار",
+    "reviewed": "2026-12-22"
+  },
+  "waitlist.title": {
+    "en": "Be among the first to plan with Battuta",
+    "ar": "كن من أوائل من يخططون لرحلاتهم مع بطوطة",
+    "reviewed": "2026-12-22"
   }
 }

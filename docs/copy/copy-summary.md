@@ -2,47 +2,50 @@
 
 Generated from `src/lib/i18n/en.ts`, `ar.ts` and `docs/copy/reviewed.json` by `npm run copy:update`. Do not edit by hand.
 
-**392 keys:** 124 reviewed, 0 changed since review, 268 not reviewed.
+**424 keys:** 423 reviewed, 0 changed since review, 1 not reviewed.
 
 | Area | Keys | Reviewed | Changed since review | Not reviewed |
 |---|---|---|---|---|
-| about | 4 | 0 | 0 | 4 |
-| activityType | 8 | 0 | 0 | 8 |
-| allSites | 4 | 0 | 0 | 4 |
+| about | 4 | 4 | 0 | 0 |
+| activityType | 8 | 8 | 0 | 0 |
+| allSites | 4 | 4 | 0 | 0 |
 | allowance | 5 | 5 | 0 | 0 |
-| auth | 1 | 0 | 0 | 1 |
-| blog | 3 | 0 | 0 | 3 |
-| category | 8 | 0 | 0 | 8 |
-| comingSoon | 5 | 0 | 0 | 5 |
-| common | 4 | 0 | 0 | 4 |
-| customise | 8 | 0 | 0 | 8 |
-| datePicker | 25 | 23 | 0 | 2 |
-| email | 14 | 0 | 0 | 14 |
-| explore | 16 | 0 | 0 | 16 |
-| feedback | 9 | 0 | 0 | 9 |
-| guide | 8 | 0 | 0 | 8 |
-| landing | 1 | 0 | 0 | 1 |
-| myTrips | 5 | 0 | 0 | 5 |
-| offline | 7 | 0 | 0 | 7 |
-| placeReport | 13 | 0 | 0 | 13 |
-| plan | 68 | 63 | 0 | 5 |
-| planWait | 12 | 0 | 0 | 12 |
-| poiCard | 1 | 0 | 0 | 1 |
-| print | 4 | 0 | 0 | 4 |
-| settings | 2 | 0 | 0 | 2 |
-| share | 20 | 0 | 0 | 20 |
-| sharedTrip | 6 | 0 | 0 | 6 |
-| sidebar | 10 | 0 | 0 | 10 |
-| signIn | 29 | 0 | 0 | 29 |
-| siteDetail | 8 | 0 | 0 | 8 |
-| swap | 10 | 0 | 0 | 10 |
-| tag | 7 | 0 | 0 | 7 |
-| trip | 7 | 0 | 0 | 7 |
+| app | 2 | 2 | 0 | 0 |
+| auth | 1 | 1 | 0 | 0 |
+| blog | 3 | 3 | 0 | 0 |
+| brand | 1 | 1 | 0 | 0 |
+| category | 8 | 8 | 0 | 0 |
+| comingSoon | 5 | 5 | 0 | 0 |
+| common | 4 | 4 | 0 | 0 |
+| customise | 8 | 8 | 0 | 0 |
+| datePicker | 25 | 25 | 0 | 0 |
+| email | 14 | 14 | 0 | 0 |
+| explore | 17 | 17 | 0 | 0 |
+| feedback | 9 | 9 | 0 | 0 |
+| guide | 8 | 8 | 0 | 0 |
+| landing | 1 | 1 | 0 | 0 |
+| myTrips | 5 | 5 | 0 | 0 |
+| notification | 6 | 6 | 0 | 0 |
+| offline | 7 | 7 | 0 | 0 |
+| placeReport | 13 | 13 | 0 | 0 |
+| plan | 68 | 68 | 0 | 0 |
+| planWait | 12 | 12 | 0 | 0 |
+| poiCard | 1 | 1 | 0 | 0 |
+| print | 4 | 4 | 0 | 0 |
+| settings | 23 | 23 | 0 | 0 |
+| share | 20 | 20 | 0 | 0 |
+| sharedTrip | 6 | 6 | 0 | 0 |
+| sidebar | 10 | 10 | 0 | 0 |
+| signIn | 29 | 29 | 0 | 0 |
+| siteDetail | 8 | 8 | 0 | 0 |
+| swap | 10 | 10 | 0 | 0 |
+| tag | 7 | 7 | 0 | 0 |
+| trip | 8 | 7 | 0 | 1 |
 | tripChat | 33 | 33 | 0 | 0 |
-| tripContent | 6 | 0 | 0 | 6 |
-| tripDetail | 5 | 0 | 0 | 5 |
-| tripMap | 3 | 0 | 0 | 3 |
-| waitlist | 13 | 0 | 0 | 13 |
+| tripContent | 6 | 6 | 0 | 0 |
+| tripDetail | 5 | 5 | 0 | 0 |
+| tripMap | 3 | 3 | 0 | 0 |
+| waitlist | 13 | 13 | 0 | 0 |
 
 ## Changed since review
 

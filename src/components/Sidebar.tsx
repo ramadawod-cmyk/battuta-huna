@@ -200,7 +200,7 @@ function DesktopSidebar() {
 
       <div className={`flex items-center gap-[8px] pt-[32px] ${collapsed ? "justify-center px-[16px]" : "px-[24px] lg:px-[32px]"}`}>
         <BrandMark className="text-text-primary shrink-0" />
-        {!collapsed && <p className="font-heading font-semibold text-[20px] text-text-primary">Battuta</p>}
+        {!collapsed && <p className="font-heading font-semibold text-[20px] text-text-primary">{t("brand.name")}</p>}
       </div>
 
       <nav className={`${collapsed ? "px-[14px]" : "px-[16px] lg:px-[20px]"} mt-[48px] lg:mt-[68px] flex flex-col gap-[8px]`}>
@@ -282,7 +282,7 @@ function MobileHeader() {
       <header className="md:hidden fixed top-0 inset-x-0 z-40 h-[60px] bg-white border-b border-text-primary/15 flex items-center justify-between px-[20px]">
         <Link to="/explore" className="flex items-center gap-[8px]" onClick={() => setOpen(false)}>
           <BrandMark className="text-text-primary shrink-0" size={26} />
-          <p className="font-heading font-semibold text-[18px] text-text-primary">Battuta</p>
+          <p className="font-heading font-semibold text-[18px] text-text-primary">{t("brand.name")}</p>
         </Link>
         <div className="flex items-center gap-[6px]">
         <AccountButton variant="header" onNavigate={() => setOpen(false)} />

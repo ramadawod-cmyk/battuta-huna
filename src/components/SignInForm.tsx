@@ -122,7 +122,7 @@ export default function SignInForm({ source, onSignedIn }: { source: string; onS
     return (
       <form onSubmit={submitCode} className="flex w-full flex-col gap-3">
         <p className="text-center text-[14px] leading-[1.5] text-text-primary">
-          {t("signIn.codeBody", { email: email.trim() })}
+          {t("signIn.codeBody", { email: `\u2068${email.trim()}\u2069` })}
         </p>
         <input
           ref={codeRef}
