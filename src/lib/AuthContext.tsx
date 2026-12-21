@@ -42,10 +42,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     handleMagicLinkCallback()
       .then((s) => {
-        // The Google popup: the session is saved, and the page that opened it finishes the sign-in.
+        // The Google popup: the session is saved, and the page that opened it finishes the sign-in
+        // (profile included). The popup only carries on as the app if the browser refuses to close it;
+        // finishing here at once would take the waiting profile and then cut its save off on closing.
         if (isGooglePopupReturn()) {
           window.close();
           if (!s) return;
+          window.setTimeout(() => {
+            if (window.closed) return;
+            setSessionState(s);
+            identifyUser(s.user);
+            flushPendingProfile(s.access_token);
+          }, 1500);
+          return;
         }
         if (s) {
           setSessionState(s);
