@@ -26,6 +26,8 @@ type CityContextValue = {
   heroImageCredit: HeroImageCredit;
   status: CityStatus;
   error: string | null;
+  /** Which step failed: finding the user's city, or loading its places. */
+  failedStep: "location" | "sites" | null;
   locate: () => Promise<void>;
 };
 
@@ -36,6 +38,7 @@ const CityContext = createContext<CityContextValue>({
   heroImageCredit: null,
   status: "idle",
   error: null,
+  failedStep: null,
   locate: async () => {},
 });
 
@@ -56,6 +59,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
   const [heroImageCredit, setHeroImageCredit] = useState<HeroImageCredit>(null);
   const [status, setStatus] = useState<CityStatus>(() => (loadStoredCity() ? "loading-sites" : "idle"));
   const [error, setError] = useState<string | null>(null);
+  const [failedStep, setFailedStep] = useState<"location" | "sites" | null>(null);
   // Guards against duplicate concurrent loads for the same city — e.g. React StrictMode's
   // deliberate double-invoke of mount effects in development, which would otherwise fire two
   // full ensureCitySites() runs (10 concurrent AI batches instead of 5) for the same city.
@@ -79,6 +83,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
       setStatus("ready");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load sites");
+      setFailedStep("sites");
       setStatus("error");
     } finally {
       loadingCityIdRef.current = null;
@@ -88,6 +93,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
   const locate = useCallback(async () => {
     setStatus("locating");
     setError(null);
+    setFailedStep(null);
     try {
       const pos = await getCurrentPosition();
       const geo = await reverseGeocodeCity(pos.coords.latitude, pos.coords.longitude);
@@ -105,6 +111,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       const message = describeGeolocationError(err);
       setError(message);
+      setFailedStep("location");
       setStatus("error");
       track("Location Permission Denied", { reason: message });
     }
@@ -144,7 +151,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <CityContext.Provider value={{ city, sites, heroImageUrl, heroImageCredit, status, error, locate }}>
+    <CityContext.Provider value={{ city, sites, heroImageUrl, heroImageCredit, status, error, failedStep, locate }}>
       {children}
     </CityContext.Provider>
   );

@@ -841,7 +841,7 @@ export default function Plan() {
               <BrandMark className="text-white" size={22} variant="mono" />
             </div>
             <div>
-              <p className="font-heading font-semibold text-[15px] text-text-primary leading-tight">Battuta</p>
+              <p className="font-heading font-semibold text-[15px] text-text-primary leading-tight">{t("brand.name")}</p>
               <p className="font-medium text-[11px] text-primary-orange tracking-[0.9px]">{t("plan.heroEyebrow")}</p>
             </div>
           </div>

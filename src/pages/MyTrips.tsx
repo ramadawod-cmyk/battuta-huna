@@ -18,7 +18,7 @@ import type { Trip } from "../lib/types";
 function tripMeta(trip: Trip, t: (key: keyof typeof en, vars?: Record<string, string | number>) => string): string {
   if (trip.status !== "ready") return t("myTrips.planning");
   const parts = [
-    trip.duration ? t("trip.daysUnit", { count: trip.duration }) : null,
+    trip.duration ? t(trip.duration === 1 ? "trip.dayUnitOne" : "trip.daysUnit", { count: trip.duration }) : null,
     trip.group_type ? (GROUP_LABEL_KEYS[trip.group_type] ? t(GROUP_LABEL_KEYS[trip.group_type]) : trip.group_type).toUpperCase() : null,
     trip.pace ? (PACE_LABEL_KEYS[trip.pace] ? t(PACE_LABEL_KEYS[trip.pace]) : trip.pace).toUpperCase() : null,
   ].filter(Boolean);

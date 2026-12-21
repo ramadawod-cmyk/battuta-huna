@@ -27,4 +27,4 @@ Apply the reviewer's revised text to `en.ts` / `ar.ts`, then add each key they a
 
 ## Not covered here yet
 
-The About page (`src/pages/About.tsx`), blog posts (`src/lib/blogPosts.ts`) and city names (`src/lib/cities.ts`) keep their text inside those files, and the Settings page, nearby-place alerts and page title are still English only. They were in the first review sheet but have not been reviewed.
+The About page sections (`src/pages/About.tsx`), blog posts (`src/lib/blogPosts.ts`) and city names (`src/lib/cities.ts`) keep their text inside those files, so they have no status here. The About page and blog posts were reviewed on 2026-12-22. City names have not been reviewed.

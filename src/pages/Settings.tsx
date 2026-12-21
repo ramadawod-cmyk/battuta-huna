@@ -87,17 +87,17 @@ export default function Settings() {
 
   return (
     <div className="px-4 sm:px-6 md:px-10 lg:px-[48px] py-6 md:py-[40px] max-w-[1180px]">
-      <h1 className="font-heading font-semibold text-[26px] text-text-primary">Settings</h1>
+      <h1 className="font-heading font-semibold text-[26px] text-text-primary">{t("settings.title")}</h1>
 
       <div className="flex flex-wrap gap-x-[60px] lg:gap-x-[100px] gap-y-[48px] mt-[40px] md:mt-[64px]">
         {/* Left column */}
         <div className="flex-1 min-w-[260px] max-w-[560px] flex flex-col gap-[36px]">
           <div className="flex flex-col gap-[16px]">
-            <SectionLabel>Account</SectionLabel>
+            <SectionLabel>{t("settings.account")}</SectionLabel>
             <Row
-              title={session ? session.user.email || "Signed in" : "Guest"}
+              title={session ? session.user.email || t("settings.signedIn") : t("settings.guest")}
               description={
-                session ? "Your trips are synced to this account" : "Sign in to save your trips across devices"
+                session ? t("settings.syncedDescription") : t("settings.signInDescription")
               }
               control={
                 session ? (
@@ -106,7 +106,7 @@ export default function Settings() {
                     onClick={() => signOut()}
                     className="h-[40px] w-[120px] rounded-[14px] border-[1.5px] border-text-primary text-[14px] font-bold tracking-[0.56px] text-text-secondary bg-transparent hover:opacity-80 transition-opacity shrink-0"
                   >
-                    SIGN OUT
+                    {t("settings.signOut")}
                   </button>
                 ) : (
                   <button
@@ -116,7 +116,7 @@ export default function Settings() {
                     }}
                     className="h-[40px] w-[120px] rounded-[14px] border-[1.5px] border-text-primary text-[14px] font-bold tracking-[0.56px] text-text-secondary bg-transparent hover:opacity-80 transition-opacity shrink-0"
                   >
-                    SIGN IN
+                    {t("settings.signIn")}
                   </button>
                 )
               }
@@ -124,7 +124,7 @@ export default function Settings() {
           </div>
 
           <div className="flex flex-col gap-[20px]">
-            <SectionLabel>Preferences</SectionLabel>
+            <SectionLabel>{t("settings.preferences")}</SectionLabel>
             <Row
               title={t("settings.language")}
               description={t("settings.languageDescription")}
@@ -153,15 +153,15 @@ export default function Settings() {
           </div>
 
           <div className="flex flex-col gap-[20px]">
-            <SectionLabel>Detection</SectionLabel>
+            <SectionLabel>{t("settings.detection")}</SectionLabel>
             <Row
-              title="Notifications"
-              description="System push alerts when you're near a site"
+              title={t("settings.notifications")}
+              description={t("settings.notificationsDescription")}
               control={<ToggleSwitch checked={notifications} onChange={handleNotificationsToggle} />}
             />
             <Row
-              title="In-App Toasts"
-              description="Banner inside app"
+              title={t("settings.inAppToasts")}
+              description={t("settings.inAppToastsDescription")}
               control={
                 <ToggleSwitch
                   checked={inAppToasts}
@@ -178,18 +178,18 @@ export default function Settings() {
         {/* Right column */}
         <div className="flex-1 min-w-[260px] max-w-[560px] flex flex-col gap-[36px]">
           <div className="flex flex-col gap-[16px]">
-            <SectionLabel>Your Journey</SectionLabel>
+            <SectionLabel>{t("settings.yourJourney")}</SectionLabel>
             <div className="flex gap-[20px] flex-wrap">
-              <StatBox value={visitedCount} label="Sites visited" />
-              <StatBox value={sites.length} label={city ? `Sites in ${city.name}` : "Sites nearby"} />
+              <StatBox value={visitedCount} label={t("settings.sitesVisited")} />
+              <StatBox value={sites.length} label={city ? t("settings.sitesInCity", { city: city.name }) : t("settings.sitesNearby")} />
             </div>
           </div>
 
           <div className="flex flex-col gap-[16px]">
-            <SectionLabel>Data</SectionLabel>
-            <button type="button" onClick={handleReset} className="text-left w-fit hover:opacity-80 transition-opacity">
-              <p className="font-heading font-semibold text-[15px] text-text-primary">Reset Discovery History</p>
-              <p className="text-[13px] text-text-secondary mt-[2px]">Re-enable all notifications</p>
+            <SectionLabel>{t("settings.data")}</SectionLabel>
+            <button type="button" onClick={handleReset} className="text-start w-fit hover:opacity-80 transition-opacity">
+              <p className="font-heading font-semibold text-[15px] text-text-primary">{t("settings.resetHistory")}</p>
+              <p className="text-[13px] text-text-secondary mt-[2px]">{t("settings.resetHistoryDescription")}</p>
             </button>
           </div>
         </div>

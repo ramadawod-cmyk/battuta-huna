@@ -175,7 +175,7 @@ export default function TripChat({
           <BrandMark className="text-white" size={20} variant="mono" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="font-heading font-semibold text-[15px] text-text-primary leading-tight">{language === "ar" ? "بطوطة" : "Battuta"}</p>
+          <p className="font-heading font-semibold text-[15px] text-text-primary leading-tight">{t("brand.name")}</p>
           <p className="text-[12px] text-text-secondary truncate">
             {allowance
               ? allowance.hasPass

@@ -19,10 +19,10 @@ export default defineConfig({
       manifestFilename: 'manifest.json',
       includeAssets: ['favicon.svg', 'favicon-32.png', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'Battuta — Your Travel AI Agent',
+        name: 'Battuta: Your AI travel planner',
         short_name: 'Battuta',
         description:
-          "AI-powered trip planning and cultural discovery — get notified when you're near significant cultural sites.",
+          "Plan a personalised itinerary with Battuta's AI travel planner, explore new places and get notified when you're near cultural sites.",
         start_url: '/plan',
         display: 'standalone',
         background_color: '#ffffff',
