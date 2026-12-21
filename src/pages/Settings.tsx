@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import ToggleSwitch from "../components/ToggleSwitch";
+import EmailSettings from "../components/EmailSettings";
 import { useAuth } from "../lib/AuthContext";
 import { useSignIn } from "../lib/SignInContext";
 import { useCity } from "../lib/CityContext";
@@ -122,6 +123,13 @@ export default function Settings() {
               }
             />
           </div>
+
+          {session && (
+            <div className="flex flex-col gap-[20px]">
+              <SectionLabel>{t("settings.emails")}</SectionLabel>
+              <EmailSettings key={session.user.id} row={Row} />
+            </div>
+          )}
 
           <div className="flex flex-col gap-[20px]">
             <SectionLabel>{t("settings.preferences")}</SectionLabel>

@@ -162,6 +162,47 @@ async function handle(event) {
       return { statusCode: 200, headers, body: JSON.stringify({ saved: true }) };
     }
 
+    // ── EMAIL SETTINGS (M9): trip emails on/off, ideas and offers on/off ──
+    // Trip emails are on unless the address opted out (email_unsubscribes, also set by the unsubscribe
+    // link); offers need marketing consent, stored with its time like at sign-up.
+    if (action === 'getEmailSettings' || action === 'saveEmailSettings') {
+      const { accessToken, tripEmails, offerEmails } = JSON.parse(event.body || '{}');
+      const userRes = await supabaseRequest('/auth/v1/user', 'GET', null, accessToken);
+      const user = userRes.status === 200 ? userRes.body : null;
+      if (!user?.id || !user.email) return { statusCode: 401, headers, body: JSON.stringify({ error: 'Invalid token' }) };
+      const email = user.email.trim().toLowerCase();
+      const enc = encodeURIComponent;
+
+      if (action === 'saveEmailSettings') {
+        if (typeof tripEmails === 'boolean') {
+          const res = tripEmails
+            ? await supabaseRequest(`/rest/v1/email_unsubscribes?email=eq.${enc(email)}&list=eq.trips`, 'DELETE', null, SERVICE)
+            : await supabaseRequest('/rest/v1/email_unsubscribes?on_conflict=email,list', 'POST', { email, list: 'trips' }, SERVICE, {
+                Prefer: 'resolution=ignore-duplicates,return=minimal',
+              });
+          if (res.status >= 300) return { statusCode: 502, headers, body: JSON.stringify({ error: 'Could not save' }) };
+        }
+        if (typeof offerEmails === 'boolean') {
+          const now = new Date().toISOString();
+          const res = await supabaseRequest('/rest/v1/profiles?on_conflict=user_id', 'POST', {
+            user_id: user.id, email: user.email, marketing_consent: offerEmails, marketing_consent_at: now, updated_at: now,
+          }, SERVICE, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+          if (res.status >= 300) return { statusCode: 502, headers, body: JSON.stringify({ error: 'Could not save' }) };
+          // Turning offers back on lifts an earlier unsubscribe from them.
+          if (offerEmails) await supabaseRequest(`/rest/v1/email_unsubscribes?email=eq.${enc(email)}&list=eq.offers`, 'DELETE', null, SERVICE);
+        }
+      }
+
+      const [optOuts, profile] = await Promise.all([
+        supabaseRequest(`/rest/v1/email_unsubscribes?email=eq.${enc(email)}&select=list`, 'GET', null, SERVICE),
+        supabaseRequest(`/rest/v1/profiles?user_id=eq.${enc(user.id)}&select=marketing_consent`, 'GET', null, SERVICE),
+      ]);
+      if (optOuts.status !== 200 || profile.status !== 200) return { statusCode: 502, headers, body: JSON.stringify({ error: 'Could not read' }) };
+      const lists = (optOuts.body || []).map((r) => r.list);
+      const consent = !!(profile.body || [])[0]?.marketing_consent;
+      return { statusCode: 200, headers, body: JSON.stringify({ tripEmails: !lists.includes('trips'), offerEmails: consent && !lists.includes('offers') }) };
+    }
+
     // ── GET USER FROM TOKEN ───────────────────────────────
     if (action === 'getUser') {
       const { accessToken } = JSON.parse(event.body || '{}');

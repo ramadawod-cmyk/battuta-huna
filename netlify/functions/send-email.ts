@@ -2,7 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { json, header, type NetlifyEvent, type NetlifyResponse } from "./_shared/aiUsage";
 import { withErrorReporting } from "./_shared/errors";
 import { supabaseRest } from "./_shared/supabase";
-import { SUPPORT_EMAIL, signInEmail, type EmailLanguage } from "./_shared/emails";
+import { signInEmail, type EmailLanguage } from "./_shared/emails";
+import { sendEmail } from "./_shared/mailer";
 
 /*
  * Supabase's Send Email hook (M8). Instead of sending sign-in emails itself, Supabase posts them
@@ -83,9 +84,8 @@ async function handle(event: NetlifyEvent & { isBase64Encoded?: boolean }): Prom
   });
   if (!signed) return failure(401, "Bad signature");
 
-  const apiKey = process.env.RESEND_API_KEY;
   const supabaseUrl = process.env.SUPABASE_URL;
-  if (!apiKey || !supabaseUrl) throw new Error("send-email: RESEND_API_KEY or SUPABASE_URL is not set");
+  if (!supabaseUrl) throw new Error("send-email: SUPABASE_URL is not set");
 
   const payload = JSON.parse(body) as HookPayload;
   const { user, email_data: data } = payload;
@@ -99,24 +99,7 @@ async function handle(event: NetlifyEvent & { isBase64Encoded?: boolean }): Prom
   const assets = process.env.URL ? `${process.env.URL.replace(/\/$/, "")}/email` : undefined;
   const email = signInEmail({ code: data.token, link: signInLink(supabaseUrl, data), language, assets });
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: process.env.EMAIL_FROM || `Battuta Huna <${SUPPORT_EMAIL}>`,
-      to: [user.email],
-      subject: email.subject,
-      html: email.html,
-      text: email.text,
-      tags: [{ name: "type", value: "sign_in" }, { name: "language", value: language }],
-    }),
-    signal: AbortSignal.timeout(4000),
-  });
-  if (!res.ok) {
-    // Resend's error names the problem (unverified domain, bad key); it carries no personal data.
-    const reason = await res.text().catch(() => "");
-    throw new Error(`send-email: Resend answered ${res.status} ${reason.slice(0, 200)}`);
-  }
+  await sendEmail({ to: user.email, email, tags: { type: "sign_in", language } });
   return json(200, {});
 }
 

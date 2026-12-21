@@ -163,6 +163,19 @@ export function authApi(action: string, data: Record<string, unknown> = {}): Pro
   return postJson("/.netlify/functions/auth-proxy", { action, ...data });
 }
 
+/** An auth-proxy action for the signed-in account: sends its access token, refreshing an expired one once. */
+export async function accountApi(action: string, data: Record<string, unknown> = {}): Promise<any> {
+  const call = () => authApi(action, { ...data, accessToken: getSession()?.access_token });
+  try {
+    return await call();
+  } catch (err) {
+    if (!(err instanceof HttpError) || err.status !== 401) throw err;
+    const result = await refreshSession();
+    if (result !== "refreshed") throw err;
+    return call();
+  }
+}
+
 /** An AI call the server refused or couldn't complete. `code` is "rate_limited" or "ai_busy" when known. */
 export class AiTaskError extends Error {
   readonly status: number;
